@@ -7,9 +7,11 @@ const $ = id => document.getElementById(id);
 const esc = t => String(t == null ? "" : t).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 const store = {get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }};
 const qs = new URLSearchParams(location.search);
-let lang = qs.get("lang") || store.get("msage.lang") || "ko";
+let lang = qs.get("lang") || store.get("msage.lang") || "en";                // English unless ?lang= or a stored choice says otherwise
 let level = qs.get("level") || store.get("msage.level") || "eli20";
-if (!["ko", "en", "it", "fr"].includes(lang)) lang = "ko";
+if (!["ko", "en", "it", "fr"].includes(lang)) lang = "en";
+if (!["eli10", "eli20", "pro"].includes(level)) level = "eli20";
+const NAME_EXP = "Microbiome Scientific Architecture and Guided Exploration", FULL_NAME = "M-SAGE (" + NAME_EXP + ")";   // the name with its expansion; never translated
 /* Italian and French: K(ko, en, it, fr). Without an explicit translation the English text is looked up in the page's dictionary,
    IT_WORDS() or FR_WORDS() (end of file); if absent, English is shown (and reported to MSAGE_I18N_MISS). */
 const WORDS = {it: IT_WORDS, fr: FR_WORDS}, DICT = {};
@@ -448,13 +450,26 @@ function hero() {
   $("levelnote").innerHTML = pick(LEVEL_NOTE[level]) +   // opens the reading-level help of the suite bar (suite.js)
     ` <button type="button" class="ms-help-link" data-ms-help aria-haspopup="dialog">${pick(["이 페이지 읽는 법", "How to read this page", "Come leggere questa pagina", "Comment lire cette page"])}</button>`;
   document.querySelectorAll("[data-t]").forEach(el => el.textContent = tx(el.dataset.t));
+  document.title = FULL_NAME + " · " + tx("nav_story");
+  $("kicker").innerHTML = `<b>M-SAGE</b> <span class="exp">(${NAME_EXP})</span> · ${esc(tx("kicker").replace(/^M-SAGE\s*·\s*/, ""))}`;
+  // two clear ways on: the live cockpit and the Insight Lab
+  const c1 = $("cta-cockpit"), c2 = $("cta-lab");
+  c1.href = ROUTE.cockpit; c1.textContent = pick(["조종석 열기 →", "Open the cockpit →", "Apri il cruscotto →", "Ouvrir le tableau de bord →"]);
+  c1.title = pick(["실시간 계기판: 지금 무엇이 읽히고 무엇이 떠오르는지", "Live instruments: what is being read and what is rising", "Strumenti in tempo reale: cosa si sta leggendo e cosa è in crescita", "Instruments en direct : ce qui est lu et ce qui monte"]);
+  c2.href = ROUTE.module + "?m=insights"; c2.textContent = pick(["인사이트 랩 둘러보기 →", "Explore the Insight Lab →", "Esplora il laboratorio di analisi →", "Explorer le laboratoire d'analyse →"]);
+  c2.title = pick(["지식 그래프 분석: 발견, 합의·논쟁, 추세, 공백", "Knowledge-graph analysis: discoveries, consensus and debate, trends, gaps", "Analisi del grafo della conoscenza: scoperte, consenso e dibattito, tendenze, lacune", "Analyse du graphe de connaissances : découvertes, consensus et débats, tendances, lacunes"]);
   const b = (ins || {}).build || {}, k = (ins || {}).counts || {}, bud = (live || {}).budget || {};
   const counters = [[b.papers_read, tx("papers")], [k.relations_total, tx("relations")], [k.relations_ai_checked, tx("checked")],
     [(stories || {}).count, tx("stories")], [k.authors, tx("authors")], [bud.cumulative_used_usd != null ? "$" + bud.cumulative_used_usd.toFixed(2) : null, tx("cost")]].slice(0, STATIC && STATIC.public ? 5 : 6);
   $("counters").innerHTML = counters.map(([v, l]) => `<div class="counter"><b>${typeof v === "number" ? fmt(v) : (v || "—")}</b><span>${l}</span></div>`).join("");
   $("brief").innerHTML = briefText() + alive();
-  $("foot").textContent = tx("foot") + (ins ? ` · ${tx("updated")} ${ins.as_of}` : "") + (STATIC ? ` · ${K("버전", "release")} ${STATIC.release}` : "");
+  // the community invitation (one config in suite.js: MSAGE_COMMUNITY; nothing when its url is empty): a third, quieter hero button and one closing line
+  const SU = window.MSAGE_SUITE || {}, cm = SU.community ? SU.community() : null, on = !!(cm && cm.url), old = document.querySelector("#cta-comm"); if (old) old.remove();
+  if (on) $("cta").insertAdjacentHTML("beforeend", SU.communityLink(SU.communityText("comm"), {cls: "hbtn ghost", id: "cta-comm", icon: true, title: SU.communityText("commTip") + " · " + SU.communityText("ext")}));
+  $("foot").innerHTML = `<span>${esc(FULL_NAME + " · " + tx("foot") + (ins ? ` · ${tx("updated")} ${ins.as_of}` : "") + (STATIC ? ` · ${K("버전", "release")} ${STATIC.release}` : ""))}</span>` +
+    (on ? `<p class="foot-comm" data-ms-community-box>${esc(pick(["질문이 있거나 다른 결과를 얻으셨나요?", "Questions or a different result?", "Domande, o un risultato diverso?", "Des questions, ou un résultat différent ?"]))} ${SU.communityLink()} <small class="ms-ext">${esc(SU.communityText("ext"))}</small></p>` : "");
 }
+document.addEventListener("msage:community", () => hero());   // the invitation was switched on, off or re-addressed after the page was drawn
 function alive() {
   const r = (live || {}).readings || {}, st = stories || {};
   const deep = (st.stories || []).filter(s => s.kind === "deepdive").length;
@@ -495,14 +510,17 @@ function briefText() {
   if (level === "pro") return `${fmt(P)} abstracts machine-read. Fastest growth: condition <em>${esc(rn)} ×${r[0] ? r[0].growth.toFixed(1) : ""}</em>, method <em>${esc(mn)} ×${m[0] ? m[0].growth.toFixed(1) : ""}</em>. Strongest agreement: <b>${c ? esc(c.taxon) + " " + (c.score > 0 ? "↑" : "↓") + " " + esc(cd) : ""}</b> (${c ? c.inc + "/" + c.dec : ""}). MINERVA direction agreement ${ins.minerva_agreement ? ins.minerva_agreement.agree + "/" + ins.minerva_agreement.compared : "—"}. Priority: <u>${esc(nn)}</u>.`;
   return `The AI has read <b>${fmt(P)} papers</b> so far. Interest grew fastest in <em>${esc(rn)} ×${r[0] ? r[0].growth.toFixed(1) : ""}</em> among conditions and <em>${esc(mn)} ×${m[0] ? m[0].growth.toFixed(1) : ""}</em> among methods. The most consistent relation is <b>${c ? esc(c.taxon) + " " + (c.score > 0 ? "▲" : "▼") + " " + esc(cd) : ""}</b>, and the place most in need of new studies is <u>${esc(nn)}</u>.`;
 }
+const LAB = {news: "insights#g=highlights&t=disc", deep: "insights#g=evidence&t=why", consensus: "insights#g=evidence&t=consensus", debate: "insights#g=evidence&t=consensus",
+  signature: "insights#g=evidence&t=signature", trends: "insights#g=trends&t=trends", concepts: "insights#g=trends&t=trends", map: "insights#g=evidence&t=map", gaps: "insights#g=trends&t=gaps",
+  minerva: "insights#g=connections&t=novel", findings: "findings", radar: "radar", people: "people", world: "world", engine: "agents", vitals: "agents"};
+const LAB_LINK = ["인사이트 랩에서 자세히 보기 →", "Explore this in the Insight Lab →", "Esplora nel laboratorio di analisi →", "Explorer dans le laboratoire d'analyse →"];
 const needs = {people: () => snap && ins, vitals: () => vitals, news: () => stories, deep: () => stories, findings: () => snap, radar: () => snap, world: () => snap, engine: () => true};
 const rendered = new Set();
 function renderSection(id) {
   const el = $("s-" + id); if (!el) return;
   const ready = needs[id] ? needs[id]() : ins;
-  const MOD = {concepts: "insights", consensus: "insights", debate: "insights", signature: "insights", trends: "insights", map: "insights", gaps: "insights", minerva: "minerva",
-               findings: "findings", radar: "radar", people: "people", world: "world", engine: "agents", vitals: "agents"};
-  const jump = `<a class="jump" href="${MOD[id] ? ROUTE.module + "?m=" + MOD[id] : ROUTE.cockpit}">${tx("cockpit_link")}</a>`;
+  // every section -> its Insight Lab tab (#g=<group>&t=<tab>) or module, in the shared link style
+  const jump = `<a class="jump ms-link" data-lab="${id}" href="${esc(LAB[id] ? ROUTE.module + "?m=" + (id === "trends" && ins && ins.trend_dynamics && (ins.trend_dynamics.items || []).length ? "insights#g=trends&t=pulse" : LAB[id]) : ROUTE.cockpit)}">${pick(LAB_LINK)}</a>`;
   el.innerHTML = jump + `<p class="num">${String(ORDER.indexOf(id) + 1).padStart(2, "0")}</p><h2>${esc(pick(S[id].t))}</h2><p class="lead">${esc(lead(id))}</p>` +
     (ready ? R[id]() : `<p class="empty">…</p>`);
   if (ready && DRAW[id]) DRAW[id]();
@@ -566,14 +584,21 @@ function strip() {
 function load() {
   return Promise.all(Object.keys(SOURCES).map(pull)).then(lists => redraw(lists.flat()));
 }
+/* a link such as story#s-trends: the sections are built here, so go to the asked one once they exist and again when the data has filled the page (unless the reader already moved) */
+let hashGo = /^#s-[a-z_]+$/.test(location.hash || "") ? location.hash.slice(1) : null;
+function toHash() { if (!hashGo) return; const el = document.getElementById(hashGo); if (!el) { hashGo = null; return; }
+  if (ORDER.includes(hashGo.slice(2))) { if (!rendered.has(hashGo.slice(2))) renderSection(hashGo.slice(2)); el.classList.add("in"); } try { el.scrollIntoView(); } catch (e) {} }
+["wheel", "touchstart", "keydown"].forEach(ev => window.addEventListener(ev, () => { hashGo = null; }, {passive: true, once: true}));
+window.addEventListener("hashchange", () => { hashGo = /^#s-[a-z_]+$/.test(location.hash || "") ? location.hash.slice(1) : null; toHash(); hashGo = null; });
 function start() {
-  toggles(); build(); hero(); load();
+  toggles(); build(); hero(); toHash(); load().then(() => { toHash(); hashGo = null; });
   if (!window.MSAGE_DATA) Object.keys(SOURCES).forEach(n => setInterval(() => pull(n).then(ids => ids.length && redraw(ids)), SOURCES[n][2] * 1000));
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 /* ---- Italian words (English text -> Italian), used by K/V/nm when lang is "it"; generated, keep keys identical to the English (and to FR_WORDS) ---- */
 function IT_WORDS() { return {
   "Cockpit": "Cruscotto",
+  "Long COVID (post-acute sequelae)": "Long COVID (sequele post-acute)",
   "One-page story": "Storia in una pagina",
   "Insight lab": "Laboratorio di analisi",
   "Live in the cockpit ↗": "In tempo reale nel cruscotto ↗",
@@ -891,6 +916,7 @@ function IT_WORDS() { return {
 /* ---- French words (English text -> French), used by K/V/nm when lang is "fr"; same English keys as IT_WORDS ---- */
 function FR_WORDS() { return {
   "Cockpit": "Tableau de bord",
+  "Long COVID (post-acute sequelae)": "COVID long (séquelles post-aiguës)",
   "One-page story": "Récit en une page",
   "Insight lab": "Laboratoire d'analyse",
   "Live in the cockpit ↗": "En direct dans le tableau de bord ↗",

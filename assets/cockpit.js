@@ -8,9 +8,10 @@ const STATIC = window.MSAGE_STATIC || null;            // set only in the packag
 const ROUTE = window.MSAGE_ROUTES || {cockpit: "/cockpit", story: "/story", module: "/cockpit/module"};   // page addresses
 const store = {get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }};
 const qs = new URLSearchParams(location.search);
-let lang = qs.get("lang") || store.get("msage.lang") || "ko";
+let lang = qs.get("lang") || store.get("msage.lang") || "en";                // English unless ?lang= or a stored choice says otherwise
 let level = qs.get("level") || store.get("msage.level") || "eli20";
-if (!["ko", "en", "it", "fr"].includes(lang)) lang = "ko";
+if (!["ko", "en", "it", "fr"].includes(lang)) lang = "en";
+const FULL_NAME = "M-SAGE (Microbiome Scientific Architecture and Guided Exploration)";   // the name with its expansion; never translated
 if (!["eli10", "eli20", "pro"].includes(level)) level = "eli20";
 /* Italian and French: K(ko, en, it, fr). Without an explicit translation the English text is looked up in the page's dictionary,
    IT_WORDS() or FR_WORDS() (end of file); if absent, English is shown (and reported to MSAGE_I18N_MISS). */
@@ -143,10 +144,15 @@ const UI = {
   story: ["이야기로 ↓", "Story ↓"], source: ["원문 ↗", "Source ↗"]};
 function applyText() {
   document.documentElement.lang = lang;
-  document.title = K("M-SAGE 조종석 · 마이크로바이옴 연구 실시간", "M-SAGE cockpit · live microbiome research");
+  document.title = FULL_NAME + " · " + K("조종석 · 마이크로바이옴 연구 실시간", "Cockpit · live microbiome research", "Cruscotto · ricerca sul microbioma in tempo reale", "Tableau de bord · la recherche sur le microbiome en direct");
   Object.entries(P).forEach(([cls, d]) => { const ph = document.querySelector("." + cls + " .ph"); if (!ph) return;
     ph.querySelector("b").textContent = K(...d.t); ph.querySelector("span").textContent = V(d.s); ph.querySelector(".q").dataset.tip = V(d.q);
-    const a = ph.querySelector(".story"); if (a) a.textContent = K(...UI.story); });
+    ph.querySelectorAll(".pl a").forEach(a => { const x = XLINK[a.dataset.to]; a.textContent = K(...x.t); a.title = K(...x.tip); a.setAttribute("aria-label", K(...d.t) + " — " + K(...x.tip)); }); });
+  if ($("explore-h")) { $("explore-h").textContent = K("인사이트 랩 둘러보기", "Explore the Insight Lab", "Esplora il laboratorio di analisi", "Explorer le laboratoire d'analyse");
+    $("explore-sub").textContent = V({eli10: ["컴퓨터가 논문을 겹쳐 보고 찾은 것들 · 누르면 자세히 볼 수 있어요", "Things the computer found by stacking papers · tap one to see more", "Cose che il computer ha trovato sovrapponendo gli articoli · tocca per saperne di più", "Ce que l'ordinateur a trouvé en superposant les articles · touche pour en savoir plus"],
+      eli20: ["지식 그래프에서 지금 눈에 띄는 것 · 타일을 누르면 해당 탭이 열립니다", "Highlights from the knowledge graph · each tile opens its tab", "In evidenza dal grafo di conoscenza · ogni riquadro apre la sua scheda", "À la une du graphe de connaissances · chaque tuile ouvre son onglet"],
+      pro: ["지식 그래프 분석 요약 · 타일 = 인사이트 랩 탭 딥링크", "Knowledge-graph analyses at a glance · tile = deep link to the Insight Lab tab", "Le analisi del grafo in breve · riquadro = link diretto alla scheda del laboratorio", "Les analyses du graphe en bref · tuile = lien direct vers l'onglet du laboratoire"]});
+    $("explore-all").textContent = K("인사이트 랩 열기 →", "Open the Insight Lab →", "Apri il laboratorio →", "Ouvrir le laboratoire →"); $("explore-all").href = ROUTE.module + "?m=insights"; }
   Object.entries(G).forEach(([id, d]) => { const v = $("v-" + id); if (!v) return; const gl = v.parentNode;
     gl.firstChild.textContent = K(...d.t); gl.parentNode.dataset.tip = V(d.q); });
   document.querySelectorAll(".topbar .views a").forEach((a, i) => a.textContent = K(...UI.views[i]));
@@ -164,7 +170,7 @@ function applyText() {
     "/synthesis": ["근거 종합", "Evidence synthesis", "Sintesi delle evidenze", "Synthèse des preuves"],
     "/workbench": ["작업대", "Workbench", "Banco di lavoro", "Établi"]};
   document.querySelectorAll(".dock .more a").forEach(a => { const m = MORE[a.getAttribute("href")]; if (m) a.textContent = K(...m); });
-  const fr0 = $("fresh"); if (fr0 && /[\uac00-\ud7a3]/.test(fr0.textContent) && !fr0.dataset.set) fr0.textContent = K("자료 확인 중", "Checking data", "Verifica dei dati", "Vérification des données");
+  const fr0 = $("fresh"); if (fr0 && !fr0.dataset.set) fr0.textContent = K("자료 확인 중", "Checking data", "Verifica dei dati", "Vérification des données");
   const dis = document.querySelector(".dock .disclaimer"); if (dis) dis.textContent = V(UI.disclaimer);
   $("levelnote").textContent = V(LEVEL_NOTE);
   if ($("s-collect")) $("s-collect").textContent = K("1쪽 = 논문 100편", "1 page = 100 papers");
@@ -172,7 +178,7 @@ function applyText() {
   document.querySelectorAll("#sw-level button").forEach(b => b.classList.toggle("on", b.dataset.v === level));
 }
 function toggles() {
-  const redraw = () => { applyText(); if (snap) renderField(snap); if (ins) renderInsights(ins); if (live) renderLive(live); };
+  const redraw = () => { applyText(); if (snap) renderField(snap); if (ins) renderInsights(ins); else renderExplore(); if (live) renderLive(live); };
   $("sw-lang").onclick = e => { const b = e.target.closest("button"); if (!b) return; lang = b.dataset.v; store.set("msage.lang", lang); redraw(); };
   $("sw-level").onclick = e => { const b = e.target.closest("button"); if (!b) return; level = b.dataset.v; store.set("msage.level", level); redraw(); };
 }
@@ -417,7 +423,8 @@ document.addEventListener("mousemove", e => { const t = e.target.closest && e.ta
 let ins = null, consTick = null, consAt = 0, riseCat = "Disease";
 const RISE = {Disease: ["질병", "Conditions"], Method: ["연구 방법", "Methods"], Intervention: ["개입", "Interventions"], Taxon: ["미생물", "Microbes"], Metabolite: ["대사물질", "Metabolites"]};
 function renderInsights(d) {
-  ins = d;
+  ins = d; (window.MSAGE_SUITE = window.MSAGE_SUITE || {}).insights = d;   // the provenance chip (suite.js) reads the graph date and paper count from here
+  renderExplore();
   const rows = (d.consensus || []).filter(p => p.rank !== "phylum").slice(0, 28);
   const draw = () => {
     const page = rows.slice(consAt, consAt + 7).concat(consAt + 7 > rows.length ? rows.slice(0, consAt + 7 - rows.length) : []);
@@ -488,14 +495,133 @@ function pollInsights() { getJSON("/api/site/msage/insights", window.MSAGE_INSIG
 function pollLive() { getJSON("/api/site/msage/live", window.MSAGE_LIVE).then(renderLive).catch(() => { $("fresh").textContent = K("실시간 정보에 연결하지 못했습니다 · 다시 시도 중", "Live data unavailable · retrying"); }); }
 function pollSnap() { getJSON("/api/site/msage", window.MSAGE_DATA).then(renderField).catch(() => {}); }
 function pollVitals() { getJSON("/api/site/msage/vitals", window.MSAGE_VITALS).then(d => { vit = d; if (live) renderLive(live); }).catch(() => {}); }
+/* -------- links between the three views: every panel header -> its Insight Lab tab (or module) and its story section, in one link style (ms-link) -------- */
 const STORY = {radar: "radar", feed: "findings", world: "world", people: "people", backfill: "engine", gaps: "gaps", log: "engine",
   "kg-cons": "consensus", "kg-rise": "trends", "kg-next": "gaps"};
+const LAB = {radar: "radar", feed: "findings", world: "world", people: "people", backfill: "backfill", gaps: "gaps", log: "agents",
+  "kg-cons": "insights#g=evidence&t=consensus", "kg-rise": "insights#g=trends&t=trends", "kg-next": "insights#g=trends&t=gaps"};
+const labHref = to => ROUTE.module + "?m=" + to;
+// the rising-topics panel opens the Trend pulse tab when the data has trend_dynamics (older data: the rising / fading tab)
+const hasPulse = () => !!(ins && ins.trend_dynamics && (ins.trend_dynamics.items || []).length);
+const labOf = cls => cls === "kg-rise" && hasPulse() ? "insights#g=trends&t=pulse" : LAB[cls];             // "insights#g=<group>&t=<tab>" or a module name
+const XLINK = {lab: {t: ["인사이트 랩 →", "Insight Lab →", "Laboratorio →", "Laboratoire →"], tip: ["인사이트 랩에서 보기", "See in the Insight Lab", "Vedi nel laboratorio di analisi", "Voir dans le laboratoire d'analyse"]},
+  story: {t: ["이야기 →", "Story →", "Storia →", "Récit →"], tip: ["이야기에서 읽기", "Read the story", "Leggi la storia", "Lire le récit"]}};
 function storyLinks() {
-  Object.entries(STORY).forEach(([cls, sec]) => { const ph = document.querySelector("." + cls + " .ph"); if (!ph || ph.querySelector(".story")) return;
-    const a = document.createElement("a"); a.className = "story"; a.href = ROUTE.story + "#s-" + sec; a.textContent = K(...UI.story);
-    a.onclick = e => e.stopPropagation(); ph.insertBefore(a, ph.querySelector(".q")); });
+  Object.entries(STORY).forEach(([cls, sec]) => { const ph = document.querySelector("." + cls + " .ph"); if (!ph || ph.querySelector(".pl")) return;
+    const nav = document.createElement("nav"); nav.className = "pl";
+    nav.innerHTML = `<a class="ms-link" data-to="lab" href="${esc(labHref(LAB[cls]))}"></a><a class="ms-link" data-to="story" href="${esc(ROUTE.story + "#s-" + sec)}"></a>`;
+    nav.onclick = e => e.stopPropagation(); ph.insertBefore(nav, ph.querySelector(".q"));
+    ph.onclick = () => { location.href = labHref(labOf(cls)); }; });
   const b = $("brief"); if (b) { b.style.cursor = "pointer"; b.onclick = () => location.href = ROUTE.story + "#s-news"; }
 }
+/* -------- "Explore the Insight Lab": up to five live tiles (kind labels and colours as in module.js DKIND) from the insights and the explainer's stories; a tile without data is left out -------- */
+let stories = null;
+const XKIND = {contradiction_resolution: [["논쟁의 이유", "contradiction explained", "contraddizione spiegata", "contradiction expliquée"], C.violet],
+  flip: [["합의의 역사: 뒤집힘", "timeline: early answer overturned", "cronologia: prima risposta ribaltata", "chronologie : première réponse renversée"], C.amber],
+  method_effect: [["방법의 영향", "method effect", "effetto del metodo", "effet de la méthode"], C.sky],
+  minerva_opposite: [["MINERVA와 반대", "opposite to MINERVA", "opposto a MINERVA", "opposé à MINERVA"], C.coral],
+  novel_vs_minerva: [["MINERVA에 없음", "not in MINERVA", "assente da MINERVA", "absent de MINERVA"], C.lime],
+  reversal: [["되돌리기 후보", "reversal candidate", "candidato all'inversione", "candidat à l'inversion"], C.teal],
+  fragile_consensus: [["약한 합의", "fragile consensus", "consenso fragile", "consensus fragile"], C.amber],
+  unexplored_link: [["미개척 연결", "unexplored link", "legame inesplorato", "lien inexploré"], "#f472b6"],
+  translation_discordant: [["동물↔사람 반대", "animal vs human reversed", "animale vs umano invertito", "animal vs humain inversé"], C.coral],
+  disease_kinship: [["닮은 질병", "disease kinship", "parentela tra malattie", "parenté entre maladies"], "#60a5fa"],
+  double_edged: [["양날의 미생물", "double-edged microbe", "microbo a doppio taglio", "microbe à double tranchant"], "#f472b6"],
+  emerging_relation: [["떠오르는 관계", "emerging relation", "relazione emergente", "relation émergente"], C.lime],
+  persistent_gap: [["풀리지 않는 질문", "unanswered question", "domanda ancora aperta", "question toujours ouverte"], C.violet],
+  coshift_module: [["함께 움직이는 무리", "co-shifting group", "gruppo che si muove insieme", "groupe qui bouge ensemble"], C.teal],
+  collateral_effect: [["부수 효과 주의", "side effect to watch", "effetto collaterale da tenere d'occhio", "effet secondaire à surveiller"], C.amber],
+  collateral: [["부수 효과 주의", "side effect to watch", "effetto collaterale da tenere d'occhio", "effet secondaire à surveiller"], C.amber],
+  severity: [["중증도", "severity", "gravità", "gravité"], C.coral], risk: [["발병 위험", "risk", "rischio", "risque"], "#fb923c"],
+  trial_opportunity: [["임상시험 기회", "trial opportunity", "opportunità di sperimentazione", "opportunité d'essai"], C.lime],
+  mechanism_triangle: [["기전 단서", "mechanism clue", "indizio di meccanismo", "piste de mécanisme"], C.violet],
+  resolution: [["이름의 정밀도", "naming resolution", "precisione dei nomi", "précision des noms"], C.sky]};
+const isPreprint = x => !!x && (x.kind === "preprint" || x.item_kind === "preprint" || x.peer_reviewed === false);
+function exploreTiles() {
+  const d = ins; if (!d) return [];
+  const out = [], sc = k => { const c = (d.caveats_sections || {})[k]; return c && typeof c === "object" ? (c[lang] || "") : ""; };   // section caveat, only when it exists in the page language
+  const S = {}; ((stories || {}).stories || []).forEach(s => { if (s && s.key) S[s.key] = s; });
+  // 1 top discovery: the AI story's title in the page language (none yet: a plain line), its kind as a badge, the number of discovery cards
+  const DI = ((d.discoveries || {}).items || []).filter(x => x && x.id);
+  if (DI.length) { const x = DI[0], s = S["discovery:" + x.id], tx = (s && s.ai !== false && !s.template && s.text) || {}, t = (tx.template_langs || []).includes(lang) ? null : tx[lang];
+    const kd = XKIND[x.kind] || [["새 발견", "new finding", "nuova scoperta", "nouvelle découverte"], C.muted];
+    out.push({id: "disc", sec: "discoveries", to: "insights#g=highlights&t=disc", col: kd[1], badge: K(...kd[0]),
+      head: K("가장 눈에 띄는 발견", "Top discovery", "Scoperta principale", "Découverte principale"),
+      text: (t && t.title) || V({eli10: ["컴퓨터가 논문을 겹쳐 보고 찾은 새 이야기", "New stories the computer found by stacking papers", "Nuove storie trovate dal computer sovrapponendo gli articoli", "De nouvelles histoires trouvées par l'ordinateur en superposant les articles"],
+        eli20: ["한 편의 논문에는 없는 발견", "Discoveries no single paper contains", "Scoperte che nessun singolo articolo contiene", "Des découvertes qu'aucun article ne contient seul"],
+        pro: ["분석을 가로질러 자동 선별한 발견 카드", "Discovery cards picked automatically across analyses", "Schede di scoperta scelte automaticamente tra le analisi", "Cartes de découverte choisies automatiquement parmi les analyses"]}),
+      num: fmt(DI.length), unit: K("개 발견", "discoveries", "scoperte", "découvertes")}); }
+  // 2 rankings: the #1 hottest topic and how much its share of papers grew
+  const H = (((d.rankings || {}).lists || {}).hottest_topics || [])[0];
+  if (H && (H.label || H.label_en)) { const name = lang === "ko" ? (H.label || H.label_en) : H.category === "Taxon" ? (H.label_en || H.label) : trendName(H.category, {id: H.id, name: H.label_en || H.label});
+    const grow = typeof H.value === "number" && /^x\b/i.test(H.unit || "");
+    out.push({id: "rank", sec: "rankings", to: "insights#g=highlights&t=rank", col: C.lime, head: K("랭킹", "Rankings", "Classifiche", "Classements"),
+      text: V({eli10: [`요즘 가장 뜨는 주제: ${name}`, `Hottest topic right now: ${name}`, `Il tema più caldo adesso: ${name}`, `Le sujet le plus en vogue : ${name}`],
+        eli20: [`가장 뜨거운 주제 1위: ${name}`, `#1 hottest topic: ${name}`, `Tema più caldo n. 1: ${name}`, `Sujet le plus en vogue n° 1 : ${name}`],
+        pro: [`최고 성장 주제 1위(논문 비율 성장): ${name}`, `#1 hottest topic (share growth): ${name}`, `Tema più caldo n. 1 (crescita della quota): ${name}`, `Sujet n° 1 (croissance de la part) : ${name}`]}),
+      num: typeof H.value === "number" ? (grow ? "×" + H.value.toFixed(1) : fmt(H.value)) : "#1", unit: ""}); }
+  // 2b trend pulse: how many topics are accelerating and how many are cooling (insights.trend_dynamics.stage_counts)
+  const TDY = d.trend_dynamics, SCN = (TDY || {}).stage_counts;
+  if (hasPulse() && SCN) { const na = SCN.accelerating || 0, nc = SCN.cooling || 0, mv = Object.entries(SCN).reduce((a, [k, v]) => a + (k === "steady" ? 0 : Number(v) || 0), 0);
+    out.push({id: "pulse", sec: "trend_dynamics", to: "insights#g=trends&t=pulse", col: "#ff6b4a", head: K("트렌드 맥박", "Trend pulse", "Polso delle tendenze", "Pouls des tendances"),
+      text: V({eli10: [`빨라지는 주제 ${fmt(na)}개 · 식는 주제 ${fmt(nc)}개`, `${fmt(na)} speeding up · ${fmt(nc)} cooling down`, `${fmt(na)} in accelerazione · ${fmt(nc)} in raffreddamento`, `${fmt(na)} en accélération · ${fmt(nc)} en refroidissement`],
+        eli20: [`가속 ${fmt(na)}개 · 식는 중 ${fmt(nc)}개`, `${fmt(na)} accelerating · ${fmt(nc)} cooling`, `${fmt(na)} in accelerazione · ${fmt(nc)} in raffreddamento`, `${fmt(na)} en accélération · ${fmt(nc)} en refroidissement`],
+        pro: [`단계: 가속 ${fmt(na)} · 식는 중 ${fmt(nc)} (분기별 논문 비율)`, `Stages: ${fmt(na)} accelerating · ${fmt(nc)} cooling (quarterly share of papers)`, `Fasi: ${fmt(na)} in accelerazione · ${fmt(nc)} in raffreddamento (quota trimestrale di articoli)`, `Étapes : ${fmt(na)} en accélération · ${fmt(nc)} en refroidissement (part trimestrielle d'articles)`]}),
+      num: fmt(mv), unit: K("개 주제 변화 중", "topics on the move", "temi in movimento", "sujets en mouvement")}); }
+  // 3 early signals being watched
+  const SW = d.signal_watch, nw = SW ? ((SW.counts || {}).watching != null ? SW.counts.watching : SW.tracked) : null;
+  if (nw > 0) out.push({id: "emerg", sec: "signal_watch", to: "insights#g=connections&t=emerg", col: C.sky, head: K("초기 신호", "Early signals", "Segnali precoci", "Signaux précoces"),
+    text: V({eli10: ["아직 지켜보는 중인 새 단서", "New clues we are keeping an eye on", "Nuovi indizi che teniamo d'occhio", "De nouveaux indices que l'on garde à l'œil"],
+      eli20: ["지켜보는 중인 새 관계", "Young relations being watched", "Relazioni giovani sotto osservazione", "Jeunes relations sous surveillance"],
+      pro: ["신호 추적: 상태 = 지켜보는 중", "Signal watch: status = watching", "Monitoraggio dei segnali: stato = in osservazione", "Suivi des signaux : statut = en observation"]}),
+    num: fmt(nw), unit: K("개 관찰 중", "watching", "in osservazione", "en observation")});
+  // 4 evidence -> clinic: conditions in the opportunity quadrant (strong evidence, few registered trials)
+  const Q = (d.trials || {}).quadrant, no = Array.isArray(Q) ? Q.filter(x => x && x.quadrant === "opportunity").length : 0;
+  if (no > 0) out.push({id: "clinic", sec: "trials", to: "insights#g=clinic&t=clinic", col: C.teal, head: K("근거 → 임상", "Evidence → clinic", "Dalle prove alla clinica", "Des preuves à la clinique"),
+    text: V({eli10: ["단서는 많은데 시험은 아직 적은 병", "Illnesses with good clues but few trials yet", "Malattie con buoni indizi ma ancora poche sperimentazioni", "Des maladies avec de bons indices mais encore peu d'essais"],
+      eli20: ["근거는 충분한데 임상시험이 적은 질병", "Conditions with strong evidence but few trials", "Patologie con prove solide ma poche sperimentazioni", "Pathologies aux preuves solides mais avec peu d'essais"],
+      pro: ["기회 사분면: 근거 ≥ 기준, 시험 활동 < 기준", "Opportunity quadrant: evidence ≥ cut-off, trial activity < cut-off", "Quadrante opportunità: prove ≥ soglia, attività di sperimentazione < soglia", "Quadrant opportunité : preuves ≥ seuil, activité d'essais < seuil"]}),
+    num: fmt(no), unit: K("개 기회 질병", "opportunity conditions", "patologie opportunità", "pathologies opportunité")});
+  // 5 new preprints explained (the explainer's "news:<id>" stories, plus optional insights.news); without preprints: the notable new papers
+  const NS = Object.values(S).filter(s => s.kind === "news" && String(s.key).startsWith("news:")), seen = new Set(NS.map(s => String(s.key).slice(5)));
+  const NI = Array.isArray(d.news) ? d.news : ((d.news || {}).items || []);
+  const np = NS.filter(s => isPreprint(s.facts)).length + NI.filter(x => x && !seen.has(String(x.id)) && isPreprint(x)).length, nn = ((d.notable_papers || {}).items || []).length;
+  if (np > 0) out.push({id: "news", sec: "notable_papers", to: "insights#g=highlights&t=news", col: "#facc15", head: K("새 프리프린트", "New preprints explained", "Nuovi preprint spiegati", "Nouvelles prépublications expliquées"),
+    text: V({eli10: ["다른 과학자의 검사를 아직 받지 않은 따끈한 원고", "Brand-new papers not yet checked by other scientists", "Articoli nuovissimi non ancora controllati da altri scienziati", "Des articles tout neufs pas encore vérifiés par d'autres scientifiques"],
+      eli20: ["동료 심사 전 원고를 쉬운 말로 설명", "Not yet peer-reviewed, explained in plain words", "Non ancora revisionati tra pari, spiegati con parole semplici", "Pas encore évaluées par les pairs, expliquées simplement"],
+      pro: ["Europe PMC 프리프린트 + AI 설명(동료 심사 전)", "Europe PMC preprints with an AI explanation (not peer-reviewed)", "Preprint di Europe PMC con spiegazione IA (non revisionati tra pari)", "Prépublications Europe PMC avec explication IA (non évaluées par les pairs)"]}),
+    num: fmt(np), unit: K("건", "preprints", "preprint", "prépublications")});
+  else if (nn > 0) out.push({id: "news", sec: "notable_papers", to: "insights#g=highlights&t=news", col: "#facc15", head: K("새 논문", "New papers", "Nuovi articoli", "Nouveaux articles"),
+    text: V({eli10: ["요즘 나온 눈에 띄는 논문", "Recent papers worth a look", "Articoli recenti da guardare", "Des articles récents à regarder"],
+      eli20: ["최근 약 60일의 주목할 논문", "Notable papers from about the last 60 days", "Articoli notevoli degli ultimi 60 giorni circa", "Articles notables des 60 derniers jours environ"],
+      pro: ["주목할 논문: 최근 창, 투명한 점수 순", "Notable papers: recent window, ranked by a transparent score", "Articoli notevoli: finestra recente, ordinati con un punteggio trasparente", "Articles notables : fenêtre récente, classés par un score transparent"]}),
+    num: fmt(nn), unit: K("편", "papers", "articoli", "articles")});
+  out.forEach(t => { t.cav = sc(t.sec); });
+  return out.slice(0, 6);
+}
+function renderExplore() {
+  const box = $("xtiles"); if (!box) return;
+  { const ra = document.querySelector('.kg-rise .pl a[data-to="lab"]'); if (ra) ra.setAttribute("href", labHref(labOf("kg-rise"))); }
+  const T = exploreTiles(), SU = window.MSAGE_SUITE || {};
+  // the chip comes from suite.js; that script loads after this one, so the same markup is written here until it is there (suite.js then labels it)
+  const chip = t => SU.provenance ? SU.provenance(t.sec, {caveat: t.cav, compact: true})
+    : `<button type="button" class="ms-prov compact" data-ms-prov="${esc(t.sec)}"${t.cav ? ` data-cav="${esc(t.cav)}"` : ""} aria-haspopup="dialog" aria-expanded="false" title="${esc(K("출처와 기준일 보기", "See the source and its date", "Vedi la fonte e la sua data", "Voir la source et sa date"))}"><i aria-hidden="true">ⓘ</i><span>${esc(K("출처", "Source", "Fonte", "Source"))}</span></button>`;
+  box.innerHTML = T.map(t => `<div class="xt" data-tile="${t.id}" style="--kc:${t.col}"><a class="xa" href="${esc(labHref(t.to))}" data-tip="${esc(t.text)}">
+      <span class="xk">${esc(t.head)}${t.badge ? `<em>${esc(t.badge)}</em>` : ""}</span>
+      <span class="xl"><span class="xtx">${esc(t.text)}</span><b>${esc(t.num)}</b>${t.unit ? `<small>${esc(t.unit)}</small>` : ""}<i aria-hidden="true">→</i></span></a>${chip(t)}</div>`).join("") + (T.length ? communityTile(SU) : "");
+  $("explore").classList.toggle("empty", !T.length);
+}
+/* the last tile of the strip: the community invitation (one config in suite.js: MSAGE_COMMUNITY; no tile when its url is empty). It only accompanies the data tiles. */
+function communityTile(SU) {
+  const c = SU.community ? SU.community() : null; if (!c || !c.url) return "";
+  const text = K("다른 연구자들과 이 발견을 이야기해 보세요", "Discuss these findings with other researchers", "Discuti questi risultati con altri ricercatori", "Discutez de ces résultats avec d'autres chercheurs");
+  const join = K(`${c.platform}에서 참여`, `Join on ${c.platform}`, `Unisciti su ${c.platform}`, `Rejoindre sur ${c.platform}`), note = SU.communityText("ext");
+  return `<div class="xt xt-comm" data-tile="community" data-ms-community-box><a class="xa" data-ms-community href="${esc(c.url)}" target="_blank" rel="noopener" data-tip="${esc(SU.communityText("commTip") + " · " + note)}" aria-label="${esc(c.name + " — " + text + " — " + join + ". " + note)}">
+      <span class="xk">${SU.communityIcon || ""}${esc(SU.communityText("comm"))}</span>
+      <span class="xl"><span class="xtx">${esc(text)}</span><b>${esc(join)}</b><i aria-hidden="true">↗</i></span></a></div>`;
+}
+document.addEventListener("msage:community", () => renderExplore());   // the invitation was switched on, off or re-addressed after the page was drawn
+function pollStories() { getJSON("/api/site/msage/stories", window.MSAGE_STORIES).then(d => { stories = d; renderExplore(); }).catch(() => {}); }
 function staticMode() {
   if (!STATIC) return;
   // packaged website: same pages and motion; only links that need the live server are dropped,
@@ -513,8 +639,8 @@ function staticMode() {
 function start() {
   staticMode(); storyLinks(); applyText(); toggles();
   pollVitals(); if (!window.MSAGE_DATA) setInterval(pollVitals, 5 * 60000);
-  pollLive(); pollSnap(); pollInsights();
-  if (!window.MSAGE_DATA) { setInterval(pollLive, 30000); setInterval(pollSnap, 15 * 60000); setInterval(pollInsights, 15 * 60000); }
+  pollLive(); pollSnap(); pollInsights(); pollStories();
+  if (!window.MSAGE_DATA) { setInterval(pollLive, 30000); setInterval(pollSnap, 15 * 60000); setInterval(pollInsights, 15 * 60000); setInterval(pollStories, 15 * 60000); }
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 /* ---- Italian words (English text -> Italian), used by K/V/nm when lang is "it"; generated, keep keys identical to the English (and to FR_WORDS) ---- */

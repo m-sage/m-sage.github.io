@@ -22,6 +22,7 @@
 .ms-brand{display:flex;align-items:baseline;gap:10px;flex:none}
 .ms-brand b{font-size:19px;font-weight:800;letter-spacing:.14em;background:linear-gradient(90deg,#2dd4bf,#38bdf8,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
 .ms-brand span{font-size:12px;color:rgba(242,244,255,.6);letter-spacing:.02em}
+.ms-brand .ms-exp{color:rgba(242,244,255,.72)}.ms-brand .ms-tag::before{content:"· ";opacity:.6}
 .ms-tabs{display:flex;gap:6px;margin-left:auto;padding:4px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
 .ms-tab{display:inline-flex;align-items:center;gap:7px;padding:7px 16px;border-radius:999px;font-size:12.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;
   color:rgba(242,244,255,.75);transition:background .2s,color .2s;white-space:nowrap}
@@ -35,7 +36,7 @@
 @media (max-width:1560px){.ms-host-side a:not(.strong){display:none}.ms-host{padding:12px 28px;gap:24px}}
 @media (max-width:1240px){.ms-host-side{display:none}.ms-host-nav{gap:22px}.ms-host-nav a{letter-spacing:.2em;font-size:12.5px}}
 @media (max-width:980px){.ms-host{gap:16px;padding:8px 14px;min-height:64px}.ms-host-nav{justify-content:flex-start}.ms-host-nav{gap:18px}.ms-host-nav a{font-size:11.5px;letter-spacing:.18em}
-  .ms-suite{flex-wrap:wrap;padding:8px 14px;gap:8px}.ms-brand span{display:none}.ms-tabs{margin-left:0;width:100%;justify-content:space-between}
+  .ms-suite{flex-wrap:wrap;padding:8px 14px;gap:8px}.ms-brand .ms-tag{display:none}.ms-tabs{margin-left:0;width:100%;justify-content:space-between}
   .ms-tab{flex:1;justify-content:center;padding:7px 8px;letter-spacing:.08em;font-size:11.5px}}
 @media (max-width:520px){.ms-host-logo{padding:6px 10px;letter-spacing:.16em;font-size:11.5px}.ms-tab i{display:none}}
 @media (prefers-reduced-motion:reduce){.ms-tab,.ms-host-nav a{transition:none}}
@@ -53,8 +54,10 @@
 @media (max-width:980px){.ms-msgs{padding:8px 14px}}
 /* never wider than the window (embedded in MINERVA the module page was clipping the tabs) */
 #msage-suite,#msage-suite *{box-sizing:border-box}#msage-suite{max-width:100vw;overflow:hidden}
-.ms-suite{flex-wrap:wrap;row-gap:8px}.ms-brand{min-width:0}.ms-tabs{flex-wrap:wrap;max-width:100%}
-@media (max-width:1240px){.ms-brand span{display:none}}
+.ms-suite{flex-wrap:wrap;row-gap:8px}.ms-brand{min-width:0;flex:0 1 auto;flex-wrap:wrap;row-gap:0;column-gap:10px}.ms-tabs{flex-wrap:wrap;max-width:100%}
+/* the name's expansion stays visible at every width (it wraps under the wordmark on narrow screens); only the tagline gives way */
+@media (max-width:1500px){.ms-brand .ms-tag{display:none}}
+@media (max-width:980px){.ms-brand{flex:1 1 100%}.ms-brand .ms-exp{font-size:11px}}
 .topbar .toggles{flex-wrap:wrap}
 /* reading-level help: "?" next to the ELI10 · ELI20 · PRO switch and its popover (suite.js) */
 .ms-help-btn{flex:none;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid rgba(167,139,250,.55);background:rgba(167,139,250,.12);color:#ddd6fe;
@@ -87,3 +90,45 @@
 /* AI paper summaries shown in another language: small marks for "original title" and "translation pending" */
 .sx{display:inline-block;margin-left:6px;padding:0 6px;border-radius:999px;border:1px solid rgba(141,155,196,.4);color:#8d9bc4;font-size:.72em;font-weight:500;line-height:1.5;vertical-align:.08em;white-space:nowrap}
 .sx.sx-pend{white-space:normal;display:inline}
+/* one link style between the three views (cockpit, story, insight lab): small, quiet, with an arrow */
+.ms-link{display:inline-flex;align-items:baseline;gap:4px;font-size:12px;font-weight:600;line-height:1.4;color:#7dd3fc;text-decoration:none;white-space:nowrap;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
+.ms-link:hover,.ms-link:focus-visible{color:#99f6e4;border-bottom-color:currentColor}
+.ms-link:focus-visible,.ms-prov:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}
+.ms-links{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+/* provenance chip ("ⓘ Source") and its popover (suite.js: MSAGE_SUITE.provenance) */
+.ms-prov{position:relative;display:inline-flex;align-items:center;gap:4px;padding:1px 8px 1px 6px;border-radius:999px;border:1px solid rgba(141,155,196,.4);background:rgba(255,255,255,.04);color:#a9b6dc;
+  font:600 11px/1.6 Geist,Inter,"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;cursor:pointer;white-space:nowrap;vertical-align:middle;transition:color .2s,border-color .2s,background .2s}
+.ms-prov i{font-style:normal;font-size:12px;line-height:1}
+.ms-prov:hover,.ms-prov[aria-expanded="true"]{color:#e6ecff;border-color:#7dd3fc;background:rgba(125,211,252,.12)}
+.ms-prov.compact{padding:0;width:20px;height:20px;justify-content:center;border-color:transparent;background:none}.ms-prov.compact span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ms-prov-pop{width:min(360px,calc(100vw - 32px));border-color:rgba(125,211,252,.35);box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 28px rgba(125,211,252,.14)}
+.ms-prov-dl{margin:8px 0 0;display:grid;gap:6px}
+.ms-prov-dl > div{display:grid;grid-template-columns:104px 1fr;gap:8px;align-items:baseline;padding:5px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.03)}
+.ms-prov-dl dt{font-size:11px;font-weight:700;letter-spacing:.04em;color:#7dd3fc}.ms-prov-dl dd{margin:0;min-width:0}.ms-prov-dl ul{margin:0;padding-left:16px}
+.ms-help-name{margin:0 28px 4px 0!important;font-size:11.5px;color:#8d9bc4}.ms-help-name b{color:#99f6e4;letter-spacing:.08em}
+@media (max-width:520px){.ms-prov-dl > div{grid-template-columns:1fr;gap:0}}
+@media (prefers-reduced-motion:reduce){.ms-link,.ms-prov{transition:none}}
+/* community invitation (suite.js, one config: window.MSAGE_COMMUNITY): pill after the view tabs, shared link, "Discuss" action, toast */
+.ms-nav{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 12px;margin-left:auto;min-width:0;max-width:100%}.ms-nav .ms-tabs{margin-left:0}
+#msage-suite .ms-comm{display:inline-flex;align-items:center;gap:7px;flex:none;padding:7px 14px;border-radius:999px;font-size:12.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;
+  color:#e9d5ff;background:linear-gradient(135deg,rgba(167,139,250,.2),rgba(244,114,182,.14));border:1px solid rgba(196,167,255,.55);transition:background .2s,color .2s,box-shadow .2s}
+.ms-comm .ms-ico{flex:none}
+#msage-suite .ms-comm:hover{color:#fff;background:linear-gradient(135deg,rgba(167,139,250,.4),rgba(244,114,182,.3));box-shadow:0 0 16px rgba(167,139,250,.35)}
+.ms-comm:focus-visible,.ms-discuss:focus-visible,.ms-comm-link:focus-visible{outline:2px solid #7dd3fc;outline-offset:2px}
+/* narrow screens: the pill sits on the name's row (the three tabs keep their full-width row); below 520px it is the icon alone (the link keeps its aria-label) */
+@media (max-width:980px){.ms-nav{display:contents}.ms-brand{flex:1 1 0%}#msage-suite .ms-comm{order:1;padding:6px 12px;font-size:11.5px;letter-spacing:.08em}.ms-nav .ms-tabs{order:2}}
+@media (max-width:520px){#msage-suite .ms-comm{padding:7px 9px}.ms-comm span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+/* middle widths: the label gives way to the icon where it would push the tabs onto a second row (short Korean tab names keep it; long Italian and French ones need more room) */
+@media (min-width:981px) and (max-width:1099px){#msage-suite .ms-comm{padding:7px 9px}.ms-comm span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media (min-width:1100px) and (max-width:1279px){html:not(:lang(ko)) #msage-suite .ms-comm{padding:7px 9px}html:not(:lang(ko)) .ms-comm span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+@media (min-width:1280px) and (max-width:1479px){html:lang(it) #msage-suite .ms-comm,html:lang(fr) #msage-suite .ms-comm{padding:7px 9px}html:lang(it) .ms-comm span,html:lang(fr) .ms-comm span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+.ms-comm-link{color:#c4b5fd}.ms-comm-link:hover,.ms-comm-link:focus-visible{color:#f5d0fe}
+.ms-ext{color:#8d9bc4;font-size:11px;font-weight:400}
+.ms-help-comm{margin:10px 0 0!important;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)}.ms-help-comm .ms-comm-link{white-space:normal;display:inline}.ms-help-comm .ms-ext{display:block;margin-top:2px}
+.ms-discuss{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12px;font-weight:600;line-height:1.4;color:#c4b5fd;background:none;border:0;border-bottom:1px solid transparent;border-radius:0;padding:4px 2px;cursor:pointer;white-space:nowrap;transition:color .2s,border-color .2s}
+.ms-discuss:hover,.ms-discuss:focus-visible{color:#f5d0fe;border-bottom-color:currentColor}
+.ms-discuss[hidden]{display:none}
+.ms-toast{position:fixed;z-index:70;left:50%;bottom:22px;transform:translateX(-50%);box-sizing:border-box;max-width:calc(100vw - 32px);padding:9px 16px;border-radius:999px;text-align:center;
+  font:600 13px/1.4 Geist,Inter,"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:#0b0820;background:linear-gradient(135deg,#c4b5fd,#f9a8d4);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.ms-toast[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.ms-comm,.ms-discuss{transition:none}}

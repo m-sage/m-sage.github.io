@@ -97,3 +97,16 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 @media (max-width:900px){.bar{flex-wrap:wrap;row-gap:6px}.toggles{margin-left:auto}}
 .levelnote{max-width:1180px;margin:8px auto 0;padding:0 20px;color:var(--violet);font-size:12.5px}
 .levelnote b{color:var(--text);font-weight:600}
+/* 2026-11-30: the name's expansion in the hero, two buttons to the other views, section links in the shared style (ms-link, suite.css) */
+.kicker b{color:var(--teal);font-weight:800}.kicker .exp{text-transform:none;letter-spacing:.02em;color:var(--muted)}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.hbtn{display:inline-flex;align-items:center;gap:6px;padding:10px 20px;border-radius:999px;font-size:14px;font-weight:700;color:#04070f;background:linear-gradient(135deg,var(--teal),#7dd3fc);border:1px solid transparent;transition:transform .2s,box-shadow .2s}
+.hbtn.alt{color:var(--violet);background:#a78bfa14;border-color:#a78bfa88}
+.hbtn:hover{transform:translateY(-1px);box-shadow:0 0 18px #2dd4bf44}.hbtn.alt:hover{box-shadow:0 0 18px #a78bfa44}
+.hbtn:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.jump.ms-link{font-size:12.5px}
+@media (max-width:520px){.hbtn{flex:1 1 100%;justify-content:center}.jump{float:none;display:inline-flex;margin:0 0 6px}}
+/* community invitation (suite.js): a third, quieter hero button where there is room, and one closing line in the footer */
+.hbtn.ghost{color:#ddd6fe;background:none;border-color:#a78bfa55;font-weight:600}.hbtn.ghost:hover{box-shadow:0 0 18px #a78bfa33;border-color:#a78bfaaa}.hbtn.ghost .ms-ico{flex:none}
+@media (max-width:720px){#cta-comm{display:none}}
+.foot-comm{margin:10px 0 0;font-size:12.5px;line-height:1.6;color:var(--muted)}.foot-comm .ms-comm-link{font-size:12.5px;white-space:normal;display:inline}.foot-comm .ms-ext{display:block}

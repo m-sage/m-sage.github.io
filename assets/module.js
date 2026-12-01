@@ -7,9 +7,11 @@ const PAL = [C.sky, C.coral, C.teal, C.amber, C.violet, C.lime, "#f472b6", "#60a
 const $ = id => document.getElementById(id);
 const store = {get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }};
 const qs = new URLSearchParams(location.search);
-let lang = qs.get("lang") || store.get("msage.lang") || "ko";
+let lang = qs.get("lang") || store.get("msage.lang") || "en";                // English unless ?lang= or a stored choice says otherwise
 let level = qs.get("level") || store.get("msage.level") || "eli20";
-if (!["ko", "en", "it", "fr"].includes(lang)) lang = "ko";
+if (!["ko", "en", "it", "fr"].includes(lang)) lang = "en";
+const FULL_NAME = "M-SAGE (Microbiome Scientific Architecture and Guided Exploration)";   // the name with its expansion; never translated
+const ROUTE = window.MSAGE_ROUTES || {cockpit: "/cockpit", story: "/story", module: "/cockpit/module"};   // page addresses (packaged site: cockpit.html, story.html, module.html)
 if (!["eli10", "eli20", "pro"].includes(level)) level = "eli20";
 /* Italian and French: K(ko, en, it, fr). Without an explicit translation the English text is looked up in the page's dictionary,
    IT_WORDS() or FR_WORDS() (end of file); if absent, English is shown (and reported to MSAGE_I18N_MISS). */
@@ -333,14 +335,20 @@ const IGROUPS = [
     h: ["여러 논문을 겹쳐야 보이는 연결: 닮은 질병, 양날의 미생물, 초기 신호, 되돌리기, 중증도·기전, MINERVA에 없는 연결", "Links you only see by stacking many papers: look-alike diseases, double-edged microbes, early signals, reversal, severity and mechanisms, links missing from MINERVA", "Legami visibili solo sovrapponendo molti articoli: malattie simili, microbi a doppio taglio, segnali precoci, inversione, gravità e meccanismi, legami assenti da MINERVA", "Des liens visibles seulement en superposant beaucoup d'articles : maladies semblables, microbes à double tranchant, signaux précoces, inversion, gravité et mécanismes, liens absents de MINERVA"]},
   {id: "clinic", n: ["임상·산업", "Clinic & industry", "Clinica e industria", "Clinique et industrie"], tabs: ["clinic"],
     h: ["근거가 임상시험과 제품으로 이어지는 길", "How evidence moves into clinical trials and products", "Come le prove arrivano a studi clinici e prodotti", "Comment les preuves mènent aux essais cliniques et aux produits"]},
-  {id: "trends", n: ["흐름·공백", "Trends & gaps", "Tendenze e lacune", "Tendances et lacunes"], tabs: ["trends", "gaps"],
-    h: ["관심의 흐름과 비어 있는 연구: 떠오르고 지는 주제, 연구 공백과 다음 연구", "Where attention moves and what is missing: rising and fading topics, gaps and next studies", "Dove si sposta l'attenzione e cosa manca: temi in crescita e in calo, lacune e prossimi studi", "Où va l'attention et ce qui manque : sujets en hausse et en baisse, lacunes et prochaines études"]}];
+  {id: "trends", n: ["흐름·공백", "Trends & gaps", "Tendenze e lacune", "Tendances et lacunes"], tabs: ["pulse", "trends", "gaps"],
+    h: ["관심의 흐름과 비어 있는 연구: 트렌드 맥박, 떠오르고 지는 주제, 연구 공백과 다음 연구", "Where attention moves and what is missing: the trend pulse, rising and fading topics, gaps and next studies", "Dove si sposta l'attenzione e cosa manca: il polso delle tendenze, temi in crescita e in calo, lacune e prossimi studi", "Où va l'attention et ce qui manque : le pouls des tendances, sujets en hausse et en baisse, lacunes et prochaines études"]}];
 const groupOf = k => (IGROUPS.find(g => g.tabs.includes(k)) || IGROUPS[0]).id;
 // the groups that have at least one tab in this data, each with its tabs in the group's order (unknown future tabs go to the first group)
 const navGroups = T => IGROUPS.map(g => ({id: g.id, n: g.n, h: g.h, tabs: Object.keys(T).filter(k => groupOf(k) === g.id).sort((a, b) => (g.tabs.indexOf(a) + 1 || 99) - (g.tabs.indexOf(b) + 1 || 99))})).filter(g => g.tabs.length);
 const igLast = {};                                               // last tab seen in each group
 let hashWant = null, hashDone = false;                           // a tab or group asked for by the URL hash, kept until that tab exists
-const readHash = () => { try { const h = new URLSearchParams(String(location.hash || "").replace(/^#/, "")); return {g: h.get("g") || "", t: h.get("t") || ""}; } catch (e) { return {g: "", t: ""}; } };
+/* a link to one item (what "Discuss" shares): #g=<group>&t=<tab>&s=<section>&<key>=<value>… ; s + keys are the same focus a "See in detail" click hands
+   to the tab (dFocus), e.g. s=discoveries&id=…, s=trend_dynamics&id=…, s=notable_papers&pmid=…, s=reversal&taxon=…&disease=…&intervention=… */
+let hashKeep = false;                                            // keep such a link in the address bar while its item is the one shown
+const readHash = () => { try { const h = new URLSearchParams(String(location.hash || "").replace(/^#/, "")), s = h.get("s"), keys = {}; h.forEach((v, k) => { if (k !== "g" && k !== "t" && k !== "s") keys[k] = v; });
+  return {g: h.get("g") || "", t: h.get("t") || "", f: s ? {section: s, keys, taxon: keys.taxon || "", disease: keys.disease || ""} : null}; } catch (e) { return {g: "", t: "", f: null}; } };
+const itemHref = (tab, section, keys) => ROUTE.module + "?m=insights#g=" + groupOf(tab) + "&t=" + tab + "&s=" + encodeURIComponent(section) +
+  Object.entries(keys || {}).filter(([, v]) => v != null && v !== "").map(([k, v]) => "&" + encodeURIComponent(k) + "=" + encodeURIComponent(v)).join("");
 const hashTab = (w, T) => { if (!w) return null; if (w.t && T[w.t]) return w.t;
   const G = w.g && navGroups(T).find(g => g.id === w.g); return G ? (G.tabs.includes(igLast[G.id]) ? igLast[G.id] : G.tabs[0]) : null; };
 const writeHash = (g, t) => { const h = "#g=" + g + "&t=" + t; if (location.hash === h) return;
@@ -350,10 +358,39 @@ function navSet(key, write) { const g = groupOf(key); igLast[g] = key;
   document.querySelectorAll("#igrp button").forEach(b => { const on = b.dataset.g === g; b.classList.toggle("on", on); b.setAttribute("aria-selected", on ? "true" : "false"); });
   document.querySelectorAll("#iseg button").forEach(b => { b.hidden = b.dataset.g !== g; b.classList.toggle("on", b.dataset.k === key); b.setAttribute("aria-selected", b.dataset.k === key ? "true" : "false"); });
   const G = IGROUPS.find(x => x.id === g), hh = $("ighint"); if (hh && G) hh.textContent = L4(G.h);
-  if (write || /(^#|&)t=/.test(location.hash || "")) writeHash(g, key); }
-window.addEventListener("hashchange", () => { if (mod !== "insights" || !ishow) return; const w = hashTab(readHash(), ITABS); if (w && w !== ipaneKey) { dFocus = null; ishow(w, true); } });
+  if (hashKeep) hashKeep = false; else if (write || /(^#|&)t=/.test(location.hash || "")) writeHash(g, key); }
+window.addEventListener("hashchange", () => { if (mod !== "insights" || !ishow) return; const h = readHash(), w = hashTab(h, ITABS), f = h.f && w === h.t ? h.f : null;
+  if (w && (w !== ipaneKey || f)) { dFocus = f; hashKeep = !!f; ishow(w, true); } });
+/* "Discuss →": the community action of suite.js (copies title + one key line + a link to this exact item, then opens the invite in a new tab).
+   One config there (MSAGE_COMMUNITY); suite.js loads after this script, so until it is there the button is written hidden and suite.js shows or removes it. */
+const PLAIN = document.createElement("div");
+const plainText = h => { PLAIN.innerHTML = String(h == null ? "" : h); const t = PLAIN.textContent.replace(/\s+/g, " ").trim(); PLAIN.textContent = ""; return t; };
+const commState = () => { const SU = window.MSAGE_SUITE || {}; if (SU.community) return !!SU.community().url; const c = window.MSAGE_COMMUNITY; return c && typeof c.url === "string" && !c.url.trim() ? false : null; };
+const discussBtn = o => { const on = commState(); if (on === false) return "";   // o.title, o.line: HTML as written on the card (raw data: esc() it first)
+  const SU = window.MSAGE_SUITE || {}, tip = SU.communityText ? SU.communityText("discussTip") + " " + SU.communityText("ext") : "";
+  return `<button type="button" class="ms-discuss" data-ms-discuss${on ? "" : " hidden"}${tip ? ` title="${esc(tip)}"` : ""} data-title="${esc(plainText(o.title))}" data-line="${esc(plainText(o.line))}" data-href="${esc(itemHref(o.tab, o.section, o.keys))}">${K("토론하기 →", "Discuss →", "Discuti →", "Discuter →")}</button>`; };
+document.addEventListener("msage:community", () => { if (mod === "insights" && lastData) { charts.splice(0).forEach(c => c.dispose()); draw(lastData); } });   // the invitation changed after the page was drawn
+/* links from a tab to the other two views (one style, ms-link in suite.css) and the "ⓘ Source" chip of suite.js.
+   Story anchors exist only for some tabs; cockpit anchors are the panel ids of cockpit.html (p-cons, p-rise, p-next, explore). */
+const TAB_STORY = {disc: "news", news: "findings", map: "map", consensus: "consensus", why: "deep", signature: "signature", novel: "minerva", pulse: "trends", trends: "trends", gaps: "gaps"};
+const TAB_COCKPIT = {disc: "explore", rank: "explore", news: "explore", emerg: "explore", clinic: "explore", consensus: "p-cons", pulse: "p-rise", trends: "p-rise", gaps: "p-next"};
+const TAB_PROV = {disc: "discoveries", rank: "rankings", news: "notable_papers", map: "network", consensus: "consensus", why: "contradiction_resolution", quality: "evidence_quality", signature: "signatures",
+  kin: "disease_kinship", edge: "double_edged", emerg: "emerging_relations", reversal: "reversal", severity: "severity", novel: "minerva_comparison", clinic: "trials", pulse: "trend_dynamics", trends: "trends", gaps: "gaps"};
+const MOD_STORY = {minerva: "minerva", findings: "findings", radar: "radar", people: "people", world: "world", agents: "engine", backfill: "engine", gaps: "gaps"};
+const MOD_COCKPIT = {people: "p-people", radar: "p-radar", findings: "p-feed", world: "p-world", gaps: "p-gaps", backfill: "p-backfill", agents: "p-log"};
+const hasStory = sec => !!sec && !(STATIC && STATIC.public && (sec === "engine" || sec === "vitals"));   // the public package has no operations sections
+const viewLinks = (story, cockpit) => (hasStory(story) ? `<a class="ms-link" data-to="story" href="${esc(ROUTE.story + "#s-" + story)}">${K("이야기에서 읽기 →", "Read the story section →", "Leggi la sezione della storia →", "Lire la section du récit →")}</a>` : "") +
+  (cockpit ? `<a class="ms-link" data-to="cockpit" href="${esc(ROUTE.cockpit + "#" + cockpit)}">${K("조종석에서 실시간으로 →", "Live in the cockpit →", "In tempo reale nel cruscotto →", "En direct dans le tableau de bord →")}</a>` : "");
+const secCavText = key => { const c = ((INS || {}).caveats_sections || {})[key]; if (!c) return "";
+  return (lang === "ko" ? (c.ko || c.en) : lang === "en" ? c.en : (c[lang] || xlate(c.en || ""))) || ""; };
+// the chip's HTML from suite.js; that script loads after this one, so the same markup is written here until it is there (suite.js then labels it)
+const provChip = section => { const SU = window.MSAGE_SUITE || {}, cav = secCavText(section);
+  return SU.provenance ? SU.provenance(section, {caveat: cav})
+    : `<button type="button" class="ms-prov" data-ms-prov="${esc(section)}"${cav ? ` data-cav="${esc(cav)}"` : ""} aria-haspopup="dialog" aria-expanded="false" title="${esc(K("출처와 기준일 보기", "See the source and its date", "Vedi la fonte e la sua data", "Voir la source et sa date"))}"><i aria-hidden="true">ⓘ</i><span>${esc(K("출처", "Source", "Fonte", "Source"))}</span></button>`; };
+function tabLinks(key) { const el = $("ilinks"); if (!el) return; el.dataset.tab = key;
+  el.innerHTML = provChip(TAB_PROV[key] || key) + viewLinks(TAB_STORY[key], TAB_COCKPIT[key]); }
 function insights(d) {
-  INS = d; pairClose();
+  INS = d; pairClose(); (window.MSAGE_SUITE = window.MSAGE_SUITE || {}).insights = d;   // the provenance popover reads the graph date and paper count from here
   const T0 = {map: K("지식 지도", "Knowledge map"), consensus: K("합의 · 논쟁", "Consensus · debate"), signature: K("미생물 시그니처", "Microbe signatures"),
     trends: K("떠오르는 · 지는 주제", "Rising · fading"), gaps: K("연구 공백 · 다음 연구", "Gaps · next studies"), novel: K("MINERVA 대비 새 연결", "New vs MINERVA")};
   // newer sections: a tab only when the data carries the key (older releases simply do not show them)
@@ -367,13 +404,14 @@ function insights(d) {
   if (hk("double_edged", "coshift_modules")) T.edge = K("양날의 미생물 · 함께 움직이는 무리", "Double-edged microbes · Co-shifting groups", "Microbi a doppio taglio · Gruppi che si muovono insieme", "Microbes à double tranchant · Groupes qui bougent ensemble");
   if (hk("emerging_relations", "persistent_gaps", "signal_watch")) T.emerg = K("떠오르는 관계 · 풀리지 않은 질문", "Emerging relations · Unanswered questions", "Relazioni emergenti · Domande ancora aperte", "Relations émergentes · Questions toujours ouvertes");
   if (hk("notable_papers", "news") || newsStories().length) T.news = K("새 논문 · 뉴스", "New papers · News", "Nuovi articoli · Notizie", "Nouveaux articles · Actualités");
+  if (d.trend_dynamics && ((d.trend_dynamics || {}).items || []).length) T.pulse = K("트렌드 맥박", "Trend pulse", "Polso delle tendenze", "Pouls des tendances");   // first tab of "Trends & gaps" (IGROUPS order)
   Object.assign(T, {signature: T0.signature, trends: T0.trends, gaps: T0.gaps, novel: T0.novel});
   if (hk("reversal")) T.reversal = K("되돌리기 후보", "Reversal candidates");
   if (hk("evidence_quality", "translation_gap", "resolution", "cohort_profile")) T.quality = K("근거 품질", "Evidence quality");
   if (hk("trials", "industry")) T.clinic = K("임상 → 제품", "From evidence to clinic");
   if (hk("severity", "risk", "mechanism_triangles")) T.severity = K("중증도·위험·기전", "Severity, risk, mechanisms");
   if (!hashDone) { hashDone = true; const h = readHash(); if (h.t || h.g) hashWant = h; }
-  if (hashWant) { const w = hashTab(hashWant, T); if (w) { ipaneKey = w; hashWant = null; } }
+  if (hashWant) { const w = hashTab(hashWant, T); if (w) { ipaneKey = w; if (hashWant.f && w === hashWant.t) { dFocus = hashWant.f; hashKeep = true; } hashWant = null; } }
   if (!T[ipaneKey]) ipaneKey = T.disc ? "disc" : "map";
   ITABS = T;
   const GS = navGroups(T), g0 = groupOf(ipaneKey);
@@ -389,10 +427,11 @@ function insights(d) {
       <div class="igrp" id="igrp" role="tablist">${GS.map(g => `<button role="tab" data-g="${g.id}" aria-selected="${g.id === g0}" class="${g.id === g0 ? "on" : ""}"><span>${L4(g.n)}</span><small>${g.tabs.length}</small></button>`).join("")}</div>
       <p class="ighint" id="ighint">${esc(L4((IGROUPS.find(g => g.id === g0) || IGROUPS[0]).h))}</p>
       <div class="seg big-seg" id="iseg" role="tablist">${GS.map(g => g.tabs.map(key => `<button role="tab" data-k="${key}" data-g="${g.id}" class="${key === ipaneKey ? "on" : ""}"${g.id === g0 ? "" : " hidden"}>${T[key]}</button>`).join("")).join("")}</div></nav>
+    <div class="ilinks ms-links" id="ilinks"></div>
     <div id="ipane"></div>
     ${lang === "ko" ? `<p class="hint">${(d.caveats || []).map(esc).join(" · ")}</p>` : `<p class="hint">${caveats(d.caveats).map(esc).join(" · ")}</p>`}`;
   const pane = $("ipane");
-  const show = (key, write) => { ipaneKey = key; navSet(key, write); charts.splice(0).forEach(c => c.dispose()); pane.innerHTML = ""; ({disc: idisc, rank: irank, map: imap, consensus: icons, why: iwhy, kin: ikin, edge: iedge, emerg: iemerg, news: inews, signature: isig, trends: itrend, gaps: igaps, novel: inovel, reversal: irev, quality: iqual, clinic: iclinic, severity: isrm})[key](d, pane, T); dFocus = null; };
+  const show = (key, write) => { if (tpStop) { try { tpStop(); } catch (e) {} tpStop = null; } ipaneKey = key; navSet(key, write); tabLinks(key); charts.splice(0).forEach(c => c.dispose()); pane.innerHTML = ""; ({disc: idisc, rank: irank, map: imap, consensus: icons, why: iwhy, kin: ikin, edge: iedge, emerg: iemerg, news: inews, signature: isig, pulse: ipulse, trends: itrend, gaps: igaps, novel: inovel, reversal: irev, quality: iqual, clinic: iclinic, severity: isrm})[key](d, pane, T); dFocus = null; };
   ishow = show;
   $("iseg").onclick = e => { const x = e.target.closest("button"); if (!x) return; hashWant = null; show(x.dataset.k, true); };
   $("igrp").onclick = e => { const x = e.target.closest("button"); if (!x) return; const G = GS.find(g => g.id === x.dataset.g); if (!G) return; hashWant = null;
@@ -1319,7 +1358,8 @@ function irev(d, pane) {
       <p class="hint">${K("증가", "increase")} ${fmt(b.increase_papers)} · ${K("감소", "decrease")} ${fmt(b.decrease_papers)} · ${K("논문", "papers")} ${fmt(b.papers)}<br>${qline(b.quality)}</p>
       ${(b.examples || []).map(x => qcard(x)).join("") || `<p class="hint">—</p>`}
       ${r.already_tested ? `<p class="hint">${K("이 질병을 함께 언급한 개입 논문", "Intervention papers that also mention this condition")}: ${fmt(r.already_tested)} (${K("같은 방향", "same direction")} ${fmt(r.already_tested_same_direction)})</p>` : ""}
-      <p class="cav"><b>!</b> ${K("가설입니다. 두 문헌을 이어 붙였을 뿐 이 개입이 이 질병에서 효과가 있다는 근거가 아닙니다.", "A hypothesis: two literatures joined, not evidence that this intervention works in this condition.")}</p>`; };
+      <p class="cav"><b>!</b> ${K("가설입니다. 두 문헌을 이어 붙였을 뿐 이 개입이 이 질병에서 효과가 있다는 근거가 아닙니다.", "A hypothesis: two literatures joined, not evidence that this intervention works in this condition.")}</p>
+      ${(dis => dis ? `<p class="dact">${dis}</p>` : "")(discussBtn({title: `${esc(dl(r.disease))} · ${esc(r.taxon)} · ${esc(iv(r.intervention, r.intervention_label))}`, line: `${K("되돌리기 후보: ", "Reversal candidate: ", "Candidato all'inversione: ", "Candidat à l'inversion : ")}${esc(slab("reversal_direction", r.direction))} · ${K("점수", "score", "punteggio", "score")} ${fmt(r.score)} · ${K("질병 쪽 논문", "condition-side papers", "articoli lato malattia", "articles côté maladie")} ${fmt(a.papers)} · ${K("개입 쪽 논문", "intervention-side papers", "articoli lato intervento", "articles côté intervention")} ${fmt(b.papers)}`, tab: "reversal", section: "reversal", keys: {taxon: r.taxon, disease: r.disease, intervention: r.intervention}}))}`; };
   const table = () => { $("rvt").innerHTML = `<table><thead><tr><th>#</th><th>${K("질병", "Condition")}</th><th>${K("미생물", "Microbe")}</th><th>${K("질병에서", "In condition")}</th><th>${K("개입 · 효과", "Intervention · effect")}</th><th>${K("표시", "Flags")}</th><th class="n">${K("점수", "Score")}</th></tr></thead><tbody>${rows.map((r, i) => { const a = r.disease_leg || {}, b = r.intervention_leg || {};
       return `<tr class="click" data-r="${i}"><td class="rank">${i + 1}</td><td>${esc(dl(r.disease))}</td><td><i>${esc(r.taxon)}</i></td>
         <td style="color:${a.taxon_in_disease === "lower" ? DOWN : UP}">${arrow(a.taxon_in_disease)} <small>${fmt(a.taxon_in_disease === "lower" ? a.decrease : a.increase)}/${fmt((a.increase || 0) + (a.decrease || 0) + (a.null || 0))}</small></td>
@@ -2016,10 +2056,15 @@ const dstory = x => { const s = (DSTORY || {})["discovery:" + x.id]; if (!s || s
 const SEC2TAB = {contradiction_resolution: "why", consensus_timeline: "why", fragile_consensus: "why", method_effect: "why", disease_kinship: "kin", unexplored_links: "kin",
   reversal: "reversal", novel: "novel", consensus: "consensus", trials: "clinic", severity: "severity", risk: "severity", mechanism_triangles: "severity", resolution: "quality", translation_gap: "quality"};
 const tabOf = x => SEC2TAB[(x.links || {}).section] || null;
+let dHit = "";                                                    // the discovery an item link points at
+const firstSentence = t => { const m = /^(.{20,}?[a-z0-9)%\uAC00-\uD7A3]{2}[.!?])(\s|$)/.exec(t || ""); return (m ? m[1] : t || "").slice(0, 240); };
 function dcard(x, tabs) {
   const s = dstory(x), tp = dtpl(x), title = (s && s.title) || tp.title, body = s ? s.body : tp.body, kc = (DKIND[x.kind] || [0, C.muted])[1], tab = tabOf(x);
   const E = (x.evidence || []).filter(e => e && e.quote), cav = secCav(x.caveat_key), cl = countLine(x.counts), how = howC(x.kind, x.headline_facts || {});
-  return `<article class="dcard" style="--kc:${kc}" data-kind="${esc(x.kind)}" data-conf="${esc(x.confidence)}">
+  const go = tab && tabs[tab] ? `<button class="dgo" data-tab="${tab}" data-t="${esc((x.links || {}).taxon || "")}" data-d="${esc((x.links || {}).disease || "")}" data-f="${esc(tpFocusOf(x))}">${K("자세히 보기 →", "See in detail →", "Vedi nel dettaglio →", "Voir le détail →")} <small>${esc(tabs[tab])}</small></button>` : "";
+  // shared with the community: the card's title, its kind + the counts it shows (or its first sentence), and a link back to this card
+  const dis = discussBtn({title, line: esc(cap(dkind(x.kind))) + " · " + (cl || esc(firstSentence(plainText(body)))), tab: "disc", section: "discoveries", keys: {id: x.id}});
+  return `<article class="dcard${dHit && x.id === dHit ? " hl" : ""}" style="--kc:${kc}" data-kind="${esc(x.kind)}" data-conf="${esc(x.confidence)}" data-id="${esc(x.id)}">
     <div class="dhead"><span class="bdg kind" style="color:${kc};border-color:${kc}66">${esc(dkind(x.kind))}</span>${confB(x.confidence)}${bdg(s ? K("AI 작성", "AI-written", "scritto dall'IA", "rédigé par l'IA") : K("자동 문장", "automatic sentence", "frase automatica", "phrase automatique"), s ? "ai" : "",
       s ? K("설명 에이전트(AI)가 이 카드의 사실 묶음만으로 쓴 이야기입니다.", "Written by the explainer agent (AI) from this card's facts only.", "Scritto dall'agente esplicativo (IA) solo con i fatti di questa scheda.", "Rédigé par l'agent explicatif (IA) à partir des seuls faits de cette carte.")
         : K("AI 이야기가 아직 없어, 같은 사실로 만든 자동 문장을 보여 줍니다.", "No AI story yet: an automatic sentence built from the same facts.", "Nessuna storia IA per ora: una frase automatica costruita sugli stessi fatti.", "Pas encore d'histoire IA : une phrase automatique construite à partir des mêmes faits."))}${level === "pro" ? `<small class="drank">#${fmt(x.rank)} · ${K("점수", "score", "punteggio", "score")} ${n1(x.score)}</small>` : ""}</div>
@@ -2028,13 +2073,15 @@ function dcard(x, tabs) {
     <details class="dev"><summary>${K("근거", "Evidence", "Prove", "Preuves")} · ${K("인용", "quotes", "citazioni", "citations")} ${fmt(Math.min(E.length, 6))}</summary>
       ${cl ? `<p class="dcount">${cl}</p>` : ""}${E.slice(0, 6).map(evq).join("") || `<p class="hint">${K("인용 문장이 없습니다.", "No quotes.", "Nessuna citazione.", "Aucune citation.")}</p>`}
       ${how ? `<p class="dhow"><b>${K("계산 방법", "How this was computed", "Come è stato calcolato", "Comment c'est calculé")}</b> ${how}</p>` : ""}${cav}</details>
-    ${tab && tabs[tab] ? `<button class="dgo" data-tab="${tab}" data-t="${esc((x.links || {}).taxon || "")}" data-d="${esc((x.links || {}).disease || "")}">${K("자세히 보기 →", "See in detail →", "Vedi nel dettaglio →", "Voir le détail →")} <small>${esc(tabs[tab])}</small></button>` : ""}</article>`;
+    ${go || dis ? `<div class="dact">${go}${dis}</div>` : ""}</article>`;
 }
 function idisc(d, pane, tabs) {
   const DS = d.discoveries || {}, I = DS.items || [];
   if (!I.length) { pane.innerHTML = noData(K("발견", "Discoveries", "Scoperte", "Découvertes"), NODATA()); return; }
   const kinds = {}; I.forEach(x => kinds[x.kind] = (kinds[x.kind] || 0) + 1);
   const confs = ["high", "medium", "exploratory"].filter(c => I.some(x => x.confidence === c));
+  dHit = dFocus && dFocus.section === "discoveries" && dFocus.keys && I.some(x => x.id === dFocus.keys.id) ? dFocus.keys.id : "";   // an item link: show all cards, mark that one
+  if (dHit) { dKind = ""; dConf = ""; }
   if (dKind && !kinds[dKind]) dKind = ""; if (dConf && !confs.includes(dConf)) dConf = "";
   const h = V({eli10: ["논문 한 편이나 데이터베이스 하나만 봐서는 찾을 수 없는 이야기들이에요. 수천 개의 보고서를 겹쳐 보고 컴퓨터가 찾아냈어요. 카드마다 '근거'를 열면 진짜 보고서 문장을 볼 수 있어요.",
       "Stories you will not find in any single paper or database. The computer found them by laying thousands of reports on top of each other. Open 'Evidence' on any card to read the real sentences.",
@@ -2061,9 +2108,10 @@ function idisc(d, pane, tabs) {
       ai: L.filter(x => dstory(x)).length, first: L[0], cand: DS.candidates}); };
   $("dkind").onclick = e => { const b = e.target.closest("button"); if (!b) return; dKind = b.dataset.k; pane.querySelectorAll("#dkind button").forEach(y => y.classList.toggle("on", y === b)); draw(); };
   $("dconf").onclick = e => { const b = e.target.closest("button"); if (!b) return; dConf = b.dataset.c; pane.querySelectorAll("#dconf button").forEach(y => y.classList.toggle("on", y === b)); draw(); };
-  $("dgrid").onclick = e => { const b = e.target.closest(".dgo"); if (!b) return; dFocus = {taxon: b.dataset.t, disease: b.dataset.d};
+  $("dgrid").onclick = e => { const b = e.target.closest(".dgo"); if (!b) return; dFocus = {taxon: b.dataset.t, disease: b.dataset.d}; if (b.dataset.f) { try { dFocus = {section: "trend_dynamics", keys: JSON.parse(b.dataset.f), taxon: "", disease: ""}; } catch (err) {} }
     const t = document.querySelector(`#iseg button[data-k="${b.dataset.tab}"]`); if (t) { t.click(); navTop(); } };
   draw();
+  if (dHit) scrollHl($("dgrid"));
 }
 const focusHit = (taxon, disease) => !!(dFocus && dFocus.disease && disease === dFocus.disease && (!dFocus.taxon || taxon === dFocus.taxon));
 
@@ -2222,7 +2270,8 @@ function ikin(d, pane) {
           ${x.general_dysbiosis_taxon ? `<p class="fwhy warn">${K("주의: 여러 질병에서 흔히 같은 방향으로 움직이는 미생물입니다.", "Caution: this microbe moves the same way in many diseases.", "Attenzione: questo microbo va nella stessa direzione in molte malattie.", "Attention : ce microbe va dans le même sens dans beaucoup de maladies.")}${level === "pro" && x.taxon_mean_score != null ? ` (${K("전체 평균 점수", "mean score", "punteggio medio", "score moyen")} ${n2(x.taxon_mean_score)})` : ""}</p>` : ""}
           <table class="kin"><thead><tr><th>${K("닮은 질병", "Look-alike disease", "Malattia somigliante", "Maladie proche")}</th><th class="n">${K("유사도", "Similarity", "Similarità", "Similarité")}</th><th class="n">${K("방향 점수", "Direction", "Direzione", "Sens")}</th><th class="n">${K("표", "Votes", "Voti", "Votes")}</th></tr></thead><tbody>${(x.kin || []).map(k => `<tr><td>${esc(dz(k.disease, null, k.disease_en))}</td><td class="n">${s2(k.similarity)}</td><td class="n" style="color:${k.score > 0 ? UP : DOWN}">${n2(k.score)}</td><td class="n">${fmt(k.votes)}</td></tr>`).join("")}</tbody></table>
           ${level === "pro" ? `<p class="hint">${K("점수", "score", "punteggio", "score")} ${n1(x.score)} · ${K("같은 방향 닮은 질병", "agreeing look-alikes", "somiglianti concordi", "maladies proches concordantes")} ${fmt(x.kin_agree)}</p>` : ""}
-          ${evDetails(x.evidence)}</div>`; }).join("")}</div>`
+          ${evDetails(x.evidence)}${(dis => dis ? `<p class="dact">${dis}</p>` : "")(discussBtn({title: K(`${esc(Dr)}에서도 ${ti(x.taxon)}${jp(x.taxon, "이", "가")} ${u ? "많을" : "적을"}까?`, `${ti(x.taxon)} may also be ${u ? "higher" : "lower"} in ${dn(Dr)}`, `${ti(x.taxon)} potrebbe essere ${u ? "più alto" : "più basso"} anche con ${dn(Dr)}`, `${ti(x.taxon)} pourrait aussi être ${u ? "plus élevé" : "plus bas"} ${fcas(dn(Dr))}`),
+            line: `${K("미개척 연결(가설)", "Unexplored link (hypothesis)", "Legame inesplorato (ipotesi)", "Lien inexploré (hypothèse)")} · ${K("이 질병의 근거 문장", "sentences in this disease", "frasi in questa malattia", "phrases dans cette maladie")} ${fmt(x.sentences_in_disease)} · ${K("함께 언급된 논문", "co-mentioning papers", "articoli con co-menzione", "articles avec co-mention")} ${fmt(x.co_mention_papers)} · ${K("같은 방향 닮은 질병", "agreeing look-alikes", "somiglianti concordi", "maladies proches concordantes")} ${fmt(x.kin_agree)}`, tab: "kin", section: "unexplored_links", keys: {taxon: x.taxon, disease: x.disease}}))}</div>`; }).join("")}</div>`
         : `<p class="note">${K("조건에 맞는 미개척 연결이 없습니다.", "No unexplored link meets the rule.", "Nessun legame inesplorato soddisfa la regola.", "Aucun lien inexploré ne remplit la règle.")}</p>`}</div>`;
   }
   pane.innerHTML = html;
@@ -2245,6 +2294,7 @@ function ikin(d, pane) {
         visualMap: {min: -1, max: 1, show: false, inRange: {color: [DOWN, "#1e293b", C.amber]}}, series: [{type: "heatmap", data, itemStyle: {borderColor: "#04070f", borderWidth: 1}}]});
     }
   }
+  if (dFocus && dFocus.section === "unexplored_links") scrollHl(pane);
   dFocus = null;
 }
 
@@ -2311,7 +2361,7 @@ const ADDR = {not_addressed: [["해결 조짐 없음", "not being addressed", "n
 const addrB = s => ADDR[s] ? bdg(L4(ADDR[s][0]), ADDR[s][1]) : "";
 const ROLE = r => esc(slab("reversal_direction", r));
 const ROLE2 = r => r === "suppress" ? K("억제", "suppress", "ridurre", "réduire") : K("회복", "restore", "ripristinare", "restaurer");
-const rkVal = (k, e) => { const v = e.value;
+const rkVal = (k, e) => { if (TPRK[k]) return TPRK[k].val(e); const v = e.value;
   const U = {hottest_topics: ["×" + s2(v), ["관심 배수", "growth in share", "crescita della quota", "hausse de la part"]], rising_relations: [fmt(v), ["최근 논문", "recent papers", "articoli recenti", "articles récents"]],
     most_agreed: [fmt(v), ["독립 그룹", "independent groups", "gruppi indipendenti", "groupes indépendants"]], most_debated: [fmt(v), ["방향 논문", "papers with a direction", "articoli con direzione", "articles avec un sens"]],
     double_edged: [fmt(v), ["양날 점수", "edge score", "punteggio", "score"]], persistent_questions: [fmt(v), ["년째", "years", "anni", "ans"]],
@@ -2319,7 +2369,7 @@ const rkVal = (k, e) => { const v = e.value;
     notable_papers: [n1(v), ["주목 점수", "novelty score", "punteggio di novità", "score de nouveauté"]]}[k];
   return U ? {v: U[0], u: L4(U[1])} : {v: typeof v === "number" ? n1(v) : esc(v), u: lang === "ko" || !e.unit ? "" : esc(lang === "en" ? e.unit : xlate(e.unit))}; };
 // the entry's name (HTML); s = true inside a sentence (lower-case first letter in en/it/fr)
-const rkName = (k, e, s) => { const D = e.disease ? dz(e.disease, null, e.disease_en) : "", Dn = s ? dn(D) : esc(D), F = s ? dn : esc;
+const rkName = (k, e, s) => { if (TPRK[k]) return TPRK[k].name(e, s); const D = e.disease ? dz(e.disease, null, e.disease_en) : "", Dn = s ? dn(D) : esc(D), F = s ? dn : esc;
   if (k === "hottest_topics") return htGroup(e) === "microbes" ? ti(e.id || e.label_en) : F(lang === "ko" ? (e.label || e.label_en || e.id) : nm(cap(e.label_en || e.label || e.id)));
   if (k === "double_edged") return ti(e.taxon);
   if (k === "persistent_questions") return `${F(thz(e.theme, null, e.theme_en))} · ${Dn}`;
@@ -2332,6 +2382,7 @@ const rkName = (k, e, s) => { const D = e.disease ? dz(e.disease, null, e.diseas
 const pairS = e => { const T = ti(e.taxon), D = dz(e.disease, null, e.disease_en); return [`${esc(D)}의 ${T}`, `${T} in ${dn(D)}`, `${T} con ${dn(D)}`, `${T} ${fcas(dn(D))}`]; };
 const nP = n => K(`논문 ${fmt(n)}편`, `${fmt(n)} papers`, `${fmt(n)} articoli`, `${fmt(n)} articles`);
 const rkSub = (k, e) => {
+  if (TPRK[k]) return TPRK[k].sub(e);
   if (k === "hottest_topics") return [CATN[htGroup(e)] ? L4(CATN[htGroup(e)]) : "", e.papers != null ? nP(e.papers) : ""].filter(Boolean).join(" · ");
   if (k === "rising_relations") return `${dirSpan(e.direction)} · ${K("최근 비중", "recent share", "quota recente", "part récente")} ${pf(e.recent_share, 0)}`;
   if (k === "most_agreed") return `${dirSpan(e.direction)}${e.papers != null ? " · " + nP(e.papers) : ""}`;
@@ -2981,7 +3032,7 @@ function inews(d, pane) {
           ${tr ? `<p class="npsum"><b>${K("AI 요약", "AI summary", "Riassunto IA", "Résumé IA")}</b> ${esc(tr)}</p>` : ""}
           <div class="chips npwhy"><span class="npwl">${K("주목 이유", "Why notable", "Perché notevole", "Pourquoi remarquable")}</span>${(p.why_notable || []).map(reasonChip).join("")}</div>
           ${evDetails((p.evidence || []).filter((e, j, a) => a.findIndex(q => q.quote === e.quote) === j), "", 3)}
-          ${rel.length ? `<div class="nprel">${rel.slice(0, 4).join("")}</div>` : ""}</div></li>`; }).join("")}</ol>` : `<p class="note">${K("최근 창에 조건을 넘은 논문이 아직 없습니다.", "No paper in the recent window passes the thresholds yet.", "Nessun articolo della finestra recente supera ancora le soglie.", "Aucun article de la fenêtre récente ne passe encore les seuils.")}</p>`}</div>`;
+          ${(dis => rel.length || dis ? `<div class="nprel">${rel.slice(0, 4).join("")}${dis}</div>` : "")(p.pmid ? discussBtn({title: esc(p.title), line: [esc(p.journal || ""), p.date && fd(p.date), p.design && esc(cpv("design", p.design)), p.sample_size && "n = " + fmt(p.sample_size), (p.why_notable || []).length && K("주목 이유: ", "Why notable: ", "Perché notevole: ", "Pourquoi remarquable : ") + reasonChip(p.why_notable[0]), "PMID " + esc(p.pmid)].filter(Boolean).join(" · "), tab: "news", section: "notable_papers", keys: {pmid: p.pmid}}) : "")}</div></li>`; }).join("")}</ol>` : `<p class="note">${K("최근 창에 조건을 넘은 논문이 아직 없습니다.", "No paper in the recent window passes the thresholds yet.", "Nessun articolo della finestra recente supera ancora le soglie.", "Aucun article de la fenêtre récente ne passe encore les seuils.")}</p>`}</div>`;
   }
   const NOTE = `<p class="cav"><b>!</b> ${K("뉴스 항목은 언론사의 공개 피드에서 가져왔고, 제목·출처·날짜만 보여 주며 원문 기사로 연결합니다. 아래 글은 기사가 아니라 우리 AI가 주제와 '우리 근거가 말하는 것'을 설명한 것입니다.", "News items come from publishers' public feeds; we show only the headline, source and date and link to the original article. The text below is not the article: it is our AI's explanation of the topic and of what our evidence says.", "Le notizie provengono dai feed pubblici degli editori; mostriamo solo titolo, fonte e data e rimandiamo all'articolo originale. Il testo sotto non è l'articolo: è la spiegazione della nostra IA sul tema e su cosa dicono le nostre prove.", "Les actualités viennent des flux publics des éditeurs ; nous n'affichons que le titre, la source et la date, avec un lien vers l'article d'origine. Le texte ci-dessous n'est pas l'article : c'est l'explication de notre IA sur le sujet et sur ce que disent nos preuves.")}</p>`;
   const evChip = e => { const D = lang === "ko" ? (e.disease_ko || e.disease_en || "") : dzEn(e.disease_en || ""), S = NSTAT[e.status] || [[e.status || "", e.status || "", e.status || "", e.status || ""], ""];
@@ -3051,27 +3102,681 @@ document.addEventListener("mousemove", e => { const t = e.target.closest && e.ta
   if (!t) { tip.style.display = "none"; return; } tip.textContent = t.dataset.tip; tip.style.display = "block"; tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY + 12) + "px"; });
 
 /* ---------------- frame: tabs, toggles, intro; re-render on a language or level change ---------------- */
+/* ================= Trend pulse (insights.trend_dynamics, radar_harness/kg_trends.py) =================
+   A comet map of every topic (x = momentum, y = size, tail = its path over the rolling years), the field's "currents" (stream),
+   merging / drifting pairs (braided strands) and the preprint → paper → trial lanes. Everything is read from the data: no topic,
+   stage count, highlight or threshold is written here. Canvas for the comet field (449 comets x 6 years stays smooth), inline SVG elsewhere. */
+const TPM = {                                                   // pure geometry, also exposed as window.MSAGE_TREND_MATH for unit checks
+  K: 0.25,
+  tx(v) { return Math.asinh((v || 0) / 0.25); },               // momentum axis: near-linear around 0, compressed at the extremes
+  quant(a, p) { if (!a.length) return 0; const i = (a.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return a[lo] + (a[hi] - a[lo]) * (i - lo); },
+  domain(items) { const V = [], L = []; let pm = 1;
+    (items || []).forEach(it => { const tr = (it && it.trajectory) || {};
+      (tr.velocity || []).forEach(v => { if (v != null && isFinite(v)) V.push(v); }); (tr.level || []).forEach(l => { if (l > 0 && isFinite(l)) L.push(l); });
+      (tr.papers || []).forEach(p => { if (p > pm) pm = p; }); });
+    V.sort((a, b) => a - b); L.sort((a, b) => a - b);
+    const x0 = Math.min(-0.3, TPM.quant(V, 0.005)), x1 = Math.max(0.3, TPM.quant(V, 0.995)), y0 = Math.max(1e-6, L.length ? TPM.quant(L, 0.01) : 1e-4), y1 = Math.max(y0 * 10, L.length ? L[L.length - 1] : 1);
+    return {x0, x1, y0, y1, pm}; },
+  scales(D, W, H, P) { const a = TPM.tx(D.x0), b = TPM.tx(D.x1), la = Math.log(D.y0), lb = Math.log(D.y1), iw = Math.max(10, W - P.l - P.r), ih = Math.max(10, H - P.t - P.b), k = W < 600 ? 0.7 : 1;
+    return {P, W, H, D,
+      x: v => P.l + iw * (TPM.tx(Math.min(D.x1, Math.max(D.x0, v == null || !isFinite(v) ? 0 : v))) - a) / (b - a),
+      y: l => P.t + ih * (1 - (Math.log(Math.min(D.y1, Math.max(D.y0, l > 0 && isFinite(l) ? l : D.y0))) - la) / (lb - la)),
+      r: p => (2.5 + 15 * Math.sqrt(Math.max(0, p || 0) / D.pm)) * k}; },
+  at(A, t) { const n = (A || []).length; if (!n) return null; t = Math.min(n - 1, Math.max(0, t || 0)); const i = Math.floor(t), a = A[i], b = A[Math.min(n - 1, i + 1)];
+    return a == null ? (b == null ? null : b) : b == null ? a : a + (b - a) * (t - i); },
+  // greedy label placement, candidates in priority order: {id, x, y, r, w, h, must} -> [{id, x, y, w, h, side}] (x, y = top-left of the label)
+  place(C, W, H, gap) { const out = [], g = gap == null ? 3 : gap, hit = (a, b) => a.x < b.x + b.w + g && b.x < a.x + a.w + g && a.y < b.y + b.h + g && b.y < a.y + a.h + g;
+    const heads = (C || []).map(c => ({id: c.id, x: c.x - c.r, y: c.y - c.r, w: 2 * c.r, h: 2 * c.r}));
+    for (const c of C || []) { const d = c.r + 5, e = d * 0.72;
+      const cand = [["r", c.x + d, c.y - c.h / 2], ["l", c.x - d - c.w, c.y - c.h / 2], ["t", c.x - c.w / 2, c.y - d - c.h], ["b", c.x - c.w / 2, c.y + d],
+        ["tr", c.x + e, c.y - e - c.h], ["br", c.x + e, c.y + e], ["tl", c.x - e - c.w, c.y - e - c.h], ["bl", c.x - e - c.w, c.y + e]];
+      let ok = null;
+      for (const [side, x, y] of cand) { const b = {x, y, w: c.w, h: c.h}; if (x < 2 || y < 2 || x + c.w > W - 2 || y + c.h > H - 2) continue;
+        if (out.some(q => hit(b, q)) || heads.some(q => q.id !== c.id && hit(b, q))) continue; ok = {id: c.id, x, y, w: c.w, h: c.h, side}; break; }
+      if (!ok && c.must) ok = {id: c.id, x: Math.max(2, Math.min(W - 2 - c.w, c.x + d)), y: Math.max(2, Math.min(H - 2 - c.h, c.y - d - c.h)), w: c.w, h: c.h, side: "f"};
+      if (ok) out.push(ok); }
+    return out; },
+  // nearest comet under the pointer: pts = [{id, x, y, r, mode}] ("ghost" points cannot be picked)
+  hit(pts, mx, my) { let best = null, bd = 7; for (const p of pts || []) { if (p.mode === "ghost") continue; const d = Math.max(0, Math.hypot(p.x - mx, p.y - my) - p.r); if (d < bd || (best && d === bd && p.r < best.r)) { bd = d; best = p; } } return best; },
+  // streamgraph layout (silhouette baseline, biggest series in the middle): S = [{id, v: [...]}]
+  stream(S, W, H, P) { S = S || []; const n = Math.max(0, ...S.map(s => (s.v || []).length)); if (!n || !S.length) return {xs: [], layers: [], max: 0, k: 0};
+    const ord = S.map((s, i) => ({i, sum: (s.v || []).reduce((a, b) => a + (b || 0), 0)})).sort((a, b) => b.sum - a.sum), seq = []; ord.forEach((o, k) => k % 2 ? seq.push(o.i) : seq.unshift(o.i));
+    const tot = []; for (let q = 0; q < n; q++) tot.push(S.reduce((a, s) => a + ((s.v || [])[q] || 0), 0)); const max = Math.max(...tot) || 1;
+    const ih = H - P.t - P.b, iw = W - P.l - P.r, xs = []; for (let q = 0; q < n; q++) xs.push(P.l + (n > 1 ? iw * q / (n - 1) : iw / 2));
+    const k = ih / max, mid = P.t + ih / 2, base = tot.map(t => mid - t * k / 2), layers = [];
+    seq.forEach(i => { const top = [], bot = []; for (let q = 0; q < n; q++) { const h = ((S[i].v || [])[q] || 0) * k; top.push(base[q]); base[q] += h; bot.push(base[q]); } layers.push({id: S[i].id, i, top, bot}); });
+    return {xs, layers, max, k}; },
+  area(xs, top, bot) { const n = xs.length; if (!n) return ""; const f = v => Math.round(v * 10) / 10; let d = `M${f(xs[0])},${f(top[0])}`;
+    for (let i = 1; i < n; i++) { const m = (xs[i - 1] + xs[i]) / 2; d += `C${f(m)},${f(top[i - 1])} ${f(m)},${f(top[i])} ${f(xs[i])},${f(top[i])}`; }
+    d += `L${f(xs[n - 1])},${f(bot[n - 1])}`;
+    for (let i = n - 2; i >= 0; i--) { const m = (xs[i + 1] + xs[i]) / 2; d += `C${f(m)},${f(bot[i + 1])} ${f(m)},${f(bot[i])} ${f(xs[i])},${f(bot[i])}`; }
+    return d + "Z"; },
+  // two strands from a yearly lift series: the gap narrows as lift rises and the strands twist around each other while lift > 1
+  braid(lift, x0, x1, mid, hh, n) { const L = (lift || []).map(v => v == null || !isFinite(v) || v < 0 ? null : v), m = L.length, a = [], b = [], gap = []; n = n || 140; if (!m) return {a, b, gap, cross: 0};
+    let ph = 0, cross = 0, prev = 1;
+    for (let i = 0; i <= n; i++) { const u = i / n, l0 = TPM.at(L, u * (m - 1)), l = l0 == null ? 1 : l0, h = hh * Math.min(1, Math.max(0.12, 1.25 / (1 + l)));
+      if (l > 1) ph += Math.PI * 2.2 * Math.min(4, l - 1) / n; else ph += (Math.round(ph / Math.PI) * Math.PI - ph) * 0.15;
+      const c = Math.cos(ph), x = x0 + (x1 - x0) * u; if (i && c * prev < 0) cross++; prev = c || prev;
+      a.push([x, mid - h * c]); b.push([x, mid + h * c]); gap.push(2 * h); }
+    return {a, b, gap, cross}; }
+};
+try { window.MSAGE_TREND_MATH = TPM; } catch (e) {}
+const TPSTAGES = ["emerging", "accelerating", "steady_rising", "peaking", "cooling", "reviving", "dormant", "steady"];
+const TPST = {
+  emerging: {c: "#a3e635", n: ["새로 떠오름", "Emerging", "Emergenti", "Émergents"], s: ["아주 새롭고 빠르게 커져요", "brand new and growing fast", "nuovissimo e in rapida crescita", "tout nouveau et en forte croissance"]},
+  accelerating: {c: "#ff6b4a", n: ["가속", "Accelerating", "In accelerazione", "En accélération"], s: ["커지고 있고, 작년보다 더 빨라요", "growing, and faster than last year", "cresce, e più in fretta dell'anno scorso", "progresse, et plus vite que l'an dernier"]},
+  steady_rising: {c: "#fbbf24", n: ["꾸준한 상승", "Steady rise", "Crescita costante", "Hausse régulière"], s: ["꾸준히 커져요", "growing at an even pace", "cresce a ritmo costante", "progresse à un rythme régulier"]},
+  peaking: {c: "#c084fc", n: ["정점", "Peaking", "Al picco", "Au sommet"], s: ["크지만 더는 커지지 않아요", "big, but it has stopped growing", "grande, ma ha smesso di crescere", "important, mais ne progresse plus"]},
+  cooling: {c: "#38bdf8", n: ["식는 중", "Cooling", "In raffreddamento", "En refroidissement"], s: ["점점 덜 이야기돼요", "talked about less and less", "se ne parla sempre meno", "on en parle de moins en moins"]},
+  reviving: {c: "#2dd4bf", n: ["되살아남", "Reviving", "In ripresa", "En reprise"], s: ["줄어들다가 다시 살아나요", "was fading, now coming back", "era in calo, ora ritorna", "était en recul, revient maintenant"]},
+  dormant: {c: "#94a3b8", n: ["잠잠함", "Dormant", "Dormienti", "En sommeil"], s: ["한창때보다 훨씬 조용해요", "far below its best days", "molto sotto i suoi giorni migliori", "bien en dessous de ses meilleurs jours"]},
+  steady: {c: "#5d6a92", n: ["변화 없음", "Steady", "Stabili", "Stables"], s: ["예전과 비슷해요", "about the same as before", "più o meno come prima", "à peu près comme avant"]}};
+const tpStN = s => TPST[s] ? L4(TPST[s].n) : (lang === "ko" ? String(s) : xlate(cap(String(s).replace(/_/g, " "))));
+const tpStC = s => (TPST[s] || TPST.steady).c;
+const TPCAT = {Disease: [["질병", "Conditions", "Patologie", "Pathologies"], C.coral], Taxon: [["미생물", "Microbes", "Microbi", "Microbes"], C.teal], Intervention: [["개입", "Interventions", "Interventi", "Interventions"], C.amber],
+  Metabolite: [["대사물질", "Metabolites", "Metaboliti", "Métabolites"], C.violet], Method: [["연구 방법", "Methods", "Metodi", "Méthodes"], C.sky], BodySite: [["몸 부위", "Body sites", "Sedi corporee", "Sites corporels"], C.lime],
+  Concept: [["개념 용어", "Concept terms", "Termini concettuali", "Termes conceptuels"], "#f472b6"]};
+const tpCatN = c => TPCAT[c] ? L4(TPCAT[c][0]) : esc(c);
+const tpCatC = c => (TPCAT[c] || [0, C.muted])[1];
+const TPFLAG = {
+  review_led: {n: ["리뷰가 이끈 증가", "review-led rise", "crescita trainata dalle rassegne", "hausse portée par les revues"],
+    s: ["증가분의 대부분이 새 연구가 아니라 리뷰(다른 논문을 정리한 글)에서 나와요.", "Growth comes mostly from review articles, not from new studies.", "La crescita viene soprattutto dagli articoli di rassegna, non da nuovi studi.", "La hausse vient surtout des articles de synthèse, pas de nouvelles études."]},
+  higher_rank_name: {n: ["큰 분류 이름", "broad group name", "nome di gruppo ampio", "nom de grand groupe"],
+    s: ["문·과 같은 큰 분류 이름이에요. 이름 규칙이 바뀌어서 줄어든 것처럼 보일 수 있어요.", "A broad group name (phylum, family …). Naming rules changed, so a fall may just reflect the new names.", "Un nome di gruppo ampio (phylum, famiglia …). Le regole dei nomi sono cambiate: un calo può dipendere solo dai nuovi nomi.", "Un nom de grand groupe (phylum, famille …). La nomenclature a changé : une baisse peut venir seulement des nouveaux noms."]},
+  selected_on_growth: {n: ["성장해서 뽑힌 용어", "picked because it grew", "scelto perché in crescita", "retenu parce qu'il progressait"],
+    s: ["이 용어는 늘어났기 때문에 목록에 들어왔어요. 그래서 '늘었다'는 건 당연한 결과예요.", "This term entered the list because it grew, so its rise is expected.", "Questo termine è entrato nell'elenco perché cresceva: il suo aumento è atteso.", "Ce terme est entré dans la liste parce qu'il progressait : sa hausse est attendue."]}};
+const TPLEAD = {preprints_ahead_of_publications: [["프리프린트가 앞서감", "preprints ahead of publications", "preprint avanti rispetto alle pubblicazioni", "prépublications en avance sur les publications"], "pre"],
+  trials_ahead_of_evidence: [["임상시험이 근거보다 앞서감", "trials ahead of evidence", "sperimentazioni avanti rispetto alle prove", "essais en avance sur les preuves"], "tri"],
+  evidence_ahead_of_trials: [["근거가 임상시험보다 앞서감", "evidence ahead of trials", "prove avanti rispetto alle sperimentazioni", "preuves en avance sur les essais"], "pub"]};
+const TPSTORY = {acceleration: ["가속", "speeding up", "accelera", "accélère"], burst: ["급증", "surge", "impennata", "envolée"], peaking: ["정점", "at the peak", "al picco", "au sommet"],
+  revival: ["부활", "comeback", "ritorno", "retour"], convergence: ["합류", "merging", "convergenza", "convergence"], preprint_led: ["프리프린트 선행", "preprints first", "prima i preprint", "prépublications d'abord"]};
+const TPGRP = {methods: ["연구 방법", "Methods", "Metodi", "Méthodes"], sequencing: ["시퀀싱 방식", "Sequencing", "Sequenziamento", "Séquençage"], sample_site: ["시료 부위", "Sample site", "Sede del campione", "Site de prélèvement"],
+  study_design: ["연구 설계", "Study design", "Disegno dello studio", "Type d'étude"], categories: ["주제 범주", "Topic categories", "Categorie di temi", "Catégories de sujets"], body_sites: ["몸 부위", "Body sites", "Sedi corporee", "Sites corporels"]};
+const TPPAL = ["#38bdf8", "#fb7185", "#2dd4bf", "#fbbf24", "#a78bfa", "#a3e635", "#f472b6", "#60a5fa", "#fb923c", "#34d399", "#e879f9", "#facc15", "#94a3b8", "#f87171"];
+const TPCONF = {high: [["높음", "high", "alta", "élevée"], "ok"], medium: [["중간", "medium", "media", "moyenne"], "warn"], low: [["낮음", "low", "bassa", "faible"], "info"]};
+const tpTD = () => (INS || {}).trend_dynamics || {};
+const tpThr = (path, def) => { let o = (tpTD().provenance || {}).thresholds; for (const k of path.split(".")) o = o == null ? undefined : o[k]; return o == null ? def : o; };
+// data text with {en, ko}: Korean and English as written by the engine, Italian and French through the dictionaries
+const tpTx = o => !o ? "" : typeof o === "string" ? (lang === "ko" || lang === "en" ? o : xlate(o)) : lang === "ko" ? (o.ko || o.en || "") : lang === "en" ? (o.en || "") : (o[lang] || xlate(o.en || ""));
+const tpRaw = x => !x ? "" : x.category === "Taxon" || x.category === "Concept" ? String(x.label_en || x.label || x.key || x.id || "") : lang === "ko" ? String(x.label || x.label_en || x.id || "") : nm(cap(String(x.label_en || x.label || x.id || "")));
+const tpNm = (x, s) => x && x.category === "Taxon" ? ti(tpRaw(x)) : s ? dn(tpRaw(x)) : esc(tpRaw(x));
+const tpPc = v => v == null || isNaN(v) ? "—" : pf(v, v < 0.001 ? 3 : v < 0.01 ? 2 : 1);
+const tpG = g => g == null || isNaN(g) ? "—" : spf(g / 100, Math.abs(g) < 10 ? 1 : 0);              // growth_percent -> "+33%"
+const tpGv = v => v == null || isNaN(v) ? "—" : tpG((Math.exp(v) - 1) * 100);                        // velocity (log-growth) -> "+33%"
+const tpX = v => v == null || isNaN(v) ? "—" : "×" + s2(v);
+const tpQ = q => { const m = /^(\d{4})Q(\d)$/.exec(String(q || "")); return m ? K(`${m[1]}년 ${m[2]}분기`, `${m[1]} Q${m[2]}`, `${m[1]} T${m[2]}`, `${m[1]} T${m[2]}`) : String(q || ""); };
+const tpPer = y => !y ? "" : K(`${tpQ(y.from_q)}~${tpQ(y.to_q)} (12개월)`, `12 months, ${tpQ(y.from_q)} – ${tpQ(y.to_q)}`, `12 mesi, ${tpQ(y.from_q)} – ${tpQ(y.to_q)}`, `12 mois, ${tpQ(y.from_q)} – ${tpQ(y.to_q)}`);
+const tpPerS = p => { const m = /^(\d{4}Q\d)-(\d{4}Q\d)$/.exec(String(p || "")); return m ? tpQ(m[1]) + " – " + tpQ(m[2]) : String(p || ""); };
+const tpConfB = c => TPCONF[c] ? bdg(K("근거 ", "confidence ", "affidabilità ", "fiabilité ") + L4(TPCONF[c][0]), TPCONF[c][1]) : "";
+const tpPapers = (L, n) => (L || []).filter(e => e && e.pmid).slice(0, n || 4).map(e => `<div class="paper"><div class="ttl">${esc(e.title || "")}</div><div class="meta"><span>${esc(e.year || "")}${e.citations != null ? " · " + K(`인용 ${fmt(e.citations)}회`, `${fmt(e.citations)} ${pl(e.citations, "citation", "citations")}`, `${fmt(e.citations)} ${pl(e.citations, "citazione", "citazioni")}`, `${fmt(e.citations)} ${pl(e.citations, "citation", "citations")}`) : ""}</span>${pm(e)}</div></div>`).join("");
+// the discovery card of a highlight (same story and names), its AI story when one exists, and the focus keys of a trend discovery
+const tpDisc = h => { const f = (h || {}).facts || {}; return (((INS || {}).discoveries || {}).items || []).find(x => x && x.kind === "trend" && (x.headline_facts || {}).trend_story === h.story &&
+  (f.name_en != null ? x.headline_facts.name_en === f.name_en && (x.headline_facts.category || "") === (f.category || "") : x.headline_facts.a_en === f.a_en && x.headline_facts.b_en === f.b_en)) || null; };
+const tpFocusOf = x => { if (!x || x.kind !== "trend") return ""; const f = x.headline_facts || {}, TD = tpTD();
+  if (f.trend_story === "convergence") { const p = ((TD.convergence || {}).converging || []).find(q => q && q.a && q.b && q.a.label_en === f.a_en && q.b.label_en === f.b_en); return p ? JSON.stringify({pair: p.id}) : ""; }
+  const it = (TD.items || []).find(i => i && i.label_en === f.name_en && (!f.category || i.category === f.category)); return it ? JSON.stringify({id: it.id}) : ""; };
+// one short line per highlight (chip text when no AI story exists in the page language)
+const tpHlLine = h => { const f = h.facts || {}, cat = f.category, N = tpNm({category: cat, label: f.name_ko, label_en: f.name_en}), g = tpG(f.growth_percent), s = f.share_now_percent != null ? tpPc(f.share_now_percent / 100) : "";
+  const A = tpNm({label: f.a_ko, label_en: f.a_en}), B = tpNm({label: f.b_ko, label_en: f.b_en});
+  const o = {acceleration: [`${N}: 가속 중 (연 ${g})`, `${N}: picking up speed (${g}/yr)`, `${N}: prende velocità (${g}/anno)`, `${N} : prend de la vitesse (${g}/an)`],
+    burst: [`${N}: 갑자기 급증 (연 ${g})`, `${N}: sudden surge (${g}/yr)`, `${N}: impennata improvvisa (${g}/anno)`, `${N} : envolée soudaine (${g}/an)`],
+    peaking: [`${N}: 정점에서 멈춤 (논문의 ${s})`, `${N}: at its peak, growth stalled (${s} of papers)`, `${N}: al picco, crescita ferma (${s} degli articoli)`, `${N} : au sommet, croissance à l'arrêt (${s} des articles)`],
+    revival: [`${N}: 다시 살아나는 중 (연 ${g})`, `${N}: coming back (${g}/yr)`, `${N}: in ripresa (${g}/anno)`, `${N} : de retour (${g}/an)`],
+    convergence: [`${A} + ${B}: 서로 가까워지는 중 (${tpX(f.lift_ratio)})`, `${A} + ${B}: growing together (${tpX(f.lift_ratio)})`, `${A} + ${B}: si avvicinano (${tpX(f.lift_ratio)})`, `${A} + ${B} : se rapprochent (${tpX(f.lift_ratio)})`],
+    preprint_led: [`${N}: 프리프린트에서 먼저 증가 (${tpX(f.ratio)})`, `${N}: ahead in preprints (${tpX(f.ratio)})`, `${N}: avanti nei preprint (${tpX(f.ratio)})`, `${N} : en avance dans les prépublications (${tpX(f.ratio)})`]}[h.story];
+  return o ? L4(o) : (f.name_en != null ? N : `${A} + ${B}`); };
+let tpS = {cats: null, stage: "", sel: "", q: "", t: null, grp: "", cur: "", pair: ""}, tpStop = null;
+/* discovery cards of kind "trend": badge, why-new sentences, how it was computed, fallback sentences per story */
+Object.assign(DKIND, {trend: [["흐름의 변화", "trend shift", "cambio di tendenza", "changement de tendance"], "#ff6b4a"]});
+Object.assign(WHYU, {
+  "attention is rising faster than a year ago - a change of pace, not just growth": ["관심이 1년 전보다 더 빠르게 늘고 있습니다. 성장만이 아니라 속도의 변화입니다", "attention is rising faster than a year ago - a change of pace, not just growth", "l'attenzione cresce più in fretta di un anno fa: un cambio di passo, non solo una crescita", "l'attention augmente plus vite qu'il y a un an : un changement de rythme, pas seulement une croissance"],
+  "the last four quarters stand far above the topic's own earlier trend": ["최근 4분기가 이 주제의 이전 추세보다 훨씬 높습니다", "the last four quarters stand far above the topic's own earlier trend", "gli ultimi quattro trimestri sono molto sopra la tendenza precedente del tema", "les quatre derniers trimestres sont très au-dessus de la tendance antérieure du sujet"],
+  "a large topic at its high whose growth has stalled": ["최고 수준에 있는 큰 주제인데 성장이 멈췄습니다", "a large topic at its high whose growth has stalled", "un grande tema al suo massimo la cui crescita si è fermata", "un grand sujet à son plus haut dont la croissance s'est arrêtée"],
+  "a topic that was losing share and is rising again": ["비율이 줄던 주제가 다시 늘고 있습니다", "a topic that was losing share and is rising again", "un tema che perdeva quota e torna a salire", "un sujet qui perdait du terrain et remonte"],
+  "two topics appear together much more often than three years ago": ["두 주제가 3년 전보다 훨씬 자주 함께 나옵니다", "two topics appear together much more often than three years ago", "due temi compaiono insieme molto più spesso di tre anni fa", "deux sujets apparaissent ensemble bien plus souvent qu'il y a trois ans"],
+  "over-represented in new preprints compared with published papers: a possible next wave": ["출판 논문보다 새 프리프린트에서 유난히 자주 나옵니다: 다음 물결일 수 있습니다", "over-represented in new preprints compared with published papers: a possible next wave", "sovrarappresentato nei nuovi preprint rispetto agli articoli pubblicati: una possibile prossima ondata", "surreprésenté dans les nouvelles prépublications par rapport aux articles publiés : une possible prochaine vague"]});
+Object.assign(SEC2TAB, {trend_dynamics: "pulse"}); Object.assign(LINK2TAB, {trend_dynamics: "pulse"});
+HOWX.trend = () => { const z = n1(tpThr("z", 2)), bz = n1(tpThr("burst.z", 3)), mr = n1(tpThr("convergence.min_ratio", 1.5)), fdr = pf(tpThr("convergence.fdr", 0.1), 0);
+  return [`주제별 분기 논문 비율(편수가 아니라 비율)을 4분기로 평활했습니다. 성장 = 최근 완성 4분기 대 그 전 4분기. 규칙을 통과할 때만 이야기가 됩니다: 1년 전보다 빨라짐(z ≥ ${z}), 자기 추세를 크게 넘는 급증(강건 z ≥ ${bz}), 최고 수준에서 멈춘 큰 주제, 2년 감소 뒤의 재상승, 함께 언급되는 정도(lift)가 ${mr}배 이상 늘어난 쌍(FDR ${fdr}). 상승은 리뷰를 뺀 논문에서도 보여야 합니다.`,
+    `Quarterly share of corpus papers per topic (shares, not counts), smoothed over 4 quarters. Growth = the last 4 complete quarters vs the 4 before. A story is told only when its rule passes: faster than a year earlier (z ≥ ${z}), a burst above the topic's own trend (robust z ≥ ${bz}), a large topic stalled at its high, a rise after two years of decline, or a pair whose co-mention lift rose ≥${mr}× (FDR ${fdr}). A rise must also be seen among papers that are not reviews.`,
+    `Quota trimestrale degli articoli del corpus per tema (quote, non conteggi), lisciata su 4 trimestri. Crescita = ultimi 4 trimestri completi contro i 4 precedenti. Una storia compare solo se supera la sua regola: più veloce di un anno prima (z ≥ ${z}), un picco sopra la tendenza del tema (z robusto ≥ ${bz}), un grande tema fermo al suo massimo, una risalita dopo due anni di calo, o una coppia il cui lift di co-menzione è cresciuto ≥${mr}× (FDR ${fdr}). Un aumento deve vedersi anche tra gli articoli che non sono rassegne.`,
+    `Part trimestrielle des articles du corpus par sujet (des parts, pas des nombres), lissée sur 4 trimestres. Croissance = les 4 derniers trimestres complets contre les 4 précédents. Une histoire n'apparaît que si sa règle est satisfaite : plus rapide qu'un an plus tôt (z ≥ ${z}), une envolée au-dessus de la tendance du sujet (z robuste ≥ ${bz}), un grand sujet à l'arrêt à son plus haut, une remontée après deux ans de recul, ou une paire dont le lift de co-mention a augmenté ≥${mr}× (FDR ${fdr}). Une hausse doit aussi se voir parmi les articles qui ne sont pas des revues.`]; };
+DTPLX.trend = (x, f) => { const st = f.trend_story, cat = f.category, o1 = {category: cat, label: f.name_ko, label_en: f.name_en}, raw = tpRaw(o1), N = tpNm(o1), Ns = tpNm(o1, true), Nc = cat === "Taxon" ? N : esc(cap(raw));
+  const sn = f.share_now_percent != null ? tpPc(f.share_now_percent / 100) : "—", sp = f.share_year_ago_percent != null ? tpPc(f.share_year_ago_percent / 100) : "—", g = tpG(f.growth_percent), gb = tpG(f.growth_before_percent), p = fmt(f.papers_last_year);
+  if (st === "acceleration") return {t: [`${N}: 관심에 속도가 붙었습니다`, `${Nc}: attention is speeding up`, `${Nc}: l'attenzione accelera`, `${Nc} : l'attention s'accélère`],
+    e10: [`${N}${jp(raw, "은", "는")} 요즘 과학 보고서에 점점 더 빨리 늘고 있어요. 지금은 보고서의 ${sn}에 나오는데, 1년 전에는 ${sp}였어요. 그냥 느는 게 아니라 느는 속도가 빨라졌어요.`,
+      `${Nc} is showing up in science reports faster and faster: in ${sn} of them now, up from ${sp} a year ago. It is not just growing, it is growing quicker than before.`,
+      `${Nc}: sempre più presente nei resoconti scientifici, oggi ${itPrep("ne", sn)} contro ${itP(sp)} di un anno fa. Non solo cresce: cresce più in fretta di prima.`,
+      `${Nc} apparaît de plus en plus vite dans les comptes rendus scientifiques : dans ${sn} d'entre eux aujourd'hui, contre ${sp} il y a un an. Ce sujet ne fait pas que progresser : il progresse plus vite qu'avant.`],
+    e20: [`${N}의 논문 비율이 ${sp} → ${sn}로 늘었습니다(연 ${g}, 그 전 해에는 연 ${gb}; 최근 1년 논문 ${p}편). 성장 자체보다 속도의 변화가 신호입니다.`,
+      `Share of papers mentioning ${Ns}: ${sp} → ${sn} in a year (${g} a year, against ${gb} the year before; ${p} papers in the last year). The change of pace, not just the growth, is the signal.`,
+      `Quota di articoli che citano ${Ns}: ${sp} → ${sn} in un anno (${g} l'anno, contro ${gb} l'anno prima; ${p} articoli nell'ultimo anno). Il segnale è il cambio di passo, non solo la crescita.`,
+      `Part des articles citant ${Ns} : ${sp} → ${sn} en un an (${g} par an, contre ${gb} l'année précédente ; ${p} articles sur la dernière année). Le signal est le changement de rythme, pas seulement la croissance.`]};
+  if (st === "burst") { const bz = n1(f.burst_z);
+    return {t: [`${N}: 갑작스러운 급증`, `${Nc}: a sudden surge`, `${Nc}: un'impennata improvvisa`, `${Nc} : une envolée soudaine`],
+    e10: [`${N}${jp(raw, "이", "가")} 최근 1년 사이에 갑자기 훨씬 많이 나오기 시작했어요: 보고서의 ${sp}에서 ${sn}로요. 예전 흐름으로는 설명이 안 될 만큼 큰 변화예요.`,
+      `${Nc} suddenly shows up much more: from ${sp} of reports a year ago to ${sn} now. That jump is far bigger than its earlier trend.`,
+      `${Nc} compare all'improvviso molto di più: ${itPrep("da", sp)} dei resoconti di un anno fa ${itPrep("a", sn)} di oggi. Un salto ben oltre la sua tendenza precedente.`,
+      `${Nc} apparaît soudain beaucoup plus : de ${sp} des comptes rendus il y a un an à ${sn} aujourd'hui. Un saut bien au-delà de sa tendance précédente.`],
+    e20: [`${N}: 논문 비율 ${sp} → ${sn}(연 ${g}). 최근 4분기가 자기 이전 추세보다 훨씬 높습니다(버스트 z ${bz}, 최근 1년 논문 ${p}편).`,
+      `${Nc}: share of papers ${sp} → ${sn} (${g} a year). The last four quarters stand far above the topic's own earlier trend (burst z ${bz}; ${p} papers in the last year).`,
+      `${Nc}: quota di articoli ${sp} → ${sn} (${g} l'anno). Gli ultimi quattro trimestri sono molto sopra la tendenza precedente del tema (burst z ${bz}; ${p} articoli nell'ultimo anno).`,
+      `${Nc} : part des articles ${sp} → ${sn} (${g} par an). Les quatre derniers trimestres sont très au-dessus de la tendance antérieure du sujet (burst z ${bz} ; ${p} articles sur la dernière année).`]}; }
+  if (st === "peaking") { const pk = f.peak_share_percent != null ? tpPc(f.peak_share_percent / 100) : sn;
+    return {t: [`${N}: 정점에서 멈춘 큰 주제`, `${Nc}: a big topic that has stopped growing`, `${Nc}: un grande tema che ha smesso di crescere`, `${Nc} : un grand sujet qui ne progresse plus`],
+    e10: [`${N}${jp(raw, "은", "는")} 보고서의 ${sn}에 나오는 큰 주제예요. 그동안 계속 커졌는데, 요즘은 더 커지지 않고 멈춰 있어요.`,
+      `${Nc} is a big topic, in ${sn} of reports. It kept growing for years, but lately it has stopped getting bigger.`,
+      `${Nc} è un grande tema, presente ${itPrep("ne", sn)} dei resoconti. È cresciuto per anni, ma ultimamente ha smesso di crescere.`,
+      `${Nc} est un grand sujet, présent dans ${sn} des comptes rendus. Il a progressé pendant des années, mais récemment il a cessé de grandir.`],
+    e20: [`${N}: 논문 비율 ${sn}로 6년 최고 수준(${pk})이지만 성장은 연 ${gb}에서 ${g}로 멈췄습니다(최근 1년 논문 ${p}편).`,
+      `${Nc}: at ${sn} of papers it sits at its six-year high (${pk}), but growth has stalled, from ${gb} a year to ${g} (${p} papers in the last year).`,
+      `${Nc}: con ${itP(sn)} degli articoli è al massimo di sei anni (${pk}), ma la crescita si è fermata, da ${gb} l'anno a ${g} (${p} articoli nell'ultimo anno).`,
+      `${Nc} : avec ${sn} des articles, le sujet est à son plus haut en six ans (${pk}), mais la croissance s'est arrêtée, de ${gb} par an à ${g} (${p} articles sur la dernière année).`]}; }
+  if (st === "revival") return {t: [`${N}: 다시 살아나는 주제`, `${Nc}: a topic coming back`, `${Nc}: un tema che ritorna`, `${Nc} : un sujet qui revient`],
+    e10: [`${N}${jp(raw, "은", "는")} 한동안 점점 덜 나오다가 다시 늘기 시작했어요. 지금은 보고서의 ${sn}에 나와요 (1년 전 ${sp}).`,
+      `${Nc} was showing up less and less, and is now rising again: in ${sn} of reports, up from ${sp} a year ago.`,
+      `${Nc} compariva sempre meno e ora torna a crescere: ${itPrep("ne", sn)} dei resoconti, contro ${itP(sp)} di un anno fa.`,
+      `${Nc} apparaissait de moins en moins et remonte maintenant : dans ${sn} des comptes rendus, contre ${sp} il y a un an.`],
+    e20: [`${N}: 2년 동안 줄던 논문 비율이 다시 늘었습니다, ${sp} → ${sn}(연 ${g}, 그 전 해 ${gb}; 최근 1년 논문 ${p}편).`,
+      `${Nc}: after two years of decline the share of papers is rising again, ${sp} → ${sn} (${g} a year, against ${gb} the year before; ${p} papers in the last year).`,
+      `${Nc}: dopo due anni di calo la quota di articoli torna a salire, ${sp} → ${sn} (${g} l'anno, contro ${gb} l'anno prima; ${p} articoli nell'ultimo anno).`,
+      `${Nc} : après deux ans de recul, la part des articles remonte, ${sp} → ${sn} (${g} par an, contre ${gb} l'année précédente ; ${p} articles sur la dernière année).`]};
+  if (st === "convergence") { const oa = {label: f.a_ko, label_en: f.a_en}, ob = {label: f.b_ko, label_en: f.b_en}, ra = tpRaw(oa), rb = tpRaw(ob), A = esc(ra), B = esc(rb), Ac = esc(cap(ra)), Bs = dn(rb);
+    const j = fmt(f.joint_papers), jb = fmt(f.joint_papers_before), ln = s2(f.lift_now), lb = s2(f.lift_before), r = s2(f.lift_ratio);
+    return {t: [`${A} + ${B}: 가까워지는 두 주제`, `${Ac} + ${Bs}: two topics growing together`, `${Ac} + ${Bs}: due temi che si avvicinano`, `${Ac} + ${Bs} : deux sujets qui se rapprochent`],
+    e10: [`${A}${jp(ra, "과", "와")} ${B}${jp(rb, "이", "가")} 같은 보고서에 함께 나오는 일이 3년 전보다 훨씬 잦아졌어요. 최근 2년에 보고서 ${j}개가 둘을 함께 다뤘어요 (그 전에는 ${jb}개). 함께 나온다는 것이지, 하나가 다른 하나의 원인이라는 뜻은 아니에요.`,
+      `${Ac} and ${Bs} now show up in the same reports much more often than three years ago: ${j} reports in the last two years, against ${jb} before. Appearing together does not mean one causes the other.`,
+      `${Ac} e ${Bs} compaiono negli stessi resoconti molto più spesso di tre anni fa: ${j} resoconti negli ultimi due anni, contro ${jb} prima. Comparire insieme non vuol dire che uno causi l'altro.`,
+      `${Ac} et ${Bs} apparaissent dans les mêmes comptes rendus bien plus souvent qu'il y a trois ans : ${j} comptes rendus sur les deux dernières années, contre ${jb} avant. Apparaître ensemble ne veut pas dire que l'un cause l'autre.`],
+    e20: [`${A}–${B}: 함께 언급되는 정도(lift)가 ×${lb} → ×${ln}(${r}배), 공동 논문 ${jb} → ${j}편. 리뷰·메타분석을 뺀 논문 기준이며 인과가 아닙니다.`,
+      `${Ac} and ${Bs}: co-mention lift ×${lb} → ×${ln} (${r} times), joint papers ${jb} → ${j}. Counted among papers that are not reviews or meta-analyses; co-mention, not causation.`,
+      `${Ac} e ${Bs}: lift di co-menzione ×${lb} → ×${ln} (${r} volte), articoli in comune ${jb} → ${j}. Contati tra gli articoli che non sono rassegne o meta-analisi; co-menzione, non causalità.`,
+      `${Ac} et ${Bs} : lift de co-mention ×${lb} → ×${ln} (${r} fois), articles communs ${jb} → ${j}. Comptés parmi les articles qui ne sont ni des revues ni des méta-analyses ; co-mention, pas causalité.`]}; }
+  if (st === "preprint_led") { const pn = fmt(f.preprints), pt = fmt(f.preprints_total), ps = f.preprint_share_percent != null ? tpPc(f.preprint_share_percent / 100) : "—", pp = f.published_share_percent != null ? tpPc(f.published_share_percent / 100) : "—", r = s2(f.ratio);
+    return {t: [`${N}: 프리프린트에서 먼저 보이는 흐름`, `${Nc}: showing up first in preprints`, `${Nc}: prima nei preprint`, `${Nc} : d'abord dans les prépublications`],
+    e10: [`${N}${jp(raw, "은", "는")} 아직 다른 과학자의 검사를 받지 않은 새 원고(프리프린트)에서 유난히 자주 나와요: 새 원고 ${pt}개 중 ${pn}개예요. 다음에 올 흐름일 수도 있어요.`,
+      `${Nc} shows up unusually often in brand-new papers that other scientists have not checked yet (preprints): ${pn} of ${pt}. It could be the next wave.`,
+      `${Nc} compare insolitamente spesso negli articoli nuovissimi non ancora controllati da altri scienziati (preprint): ${pn} su ${pt}. Potrebbe essere la prossima ondata.`,
+      `${Nc} apparaît particulièrement souvent dans les articles tout neufs pas encore vérifiés par d'autres scientifiques (prépublications) : ${pn} sur ${pt}. Ce pourrait être la prochaine vague.`],
+    e20: [`${N}: 최근 프리프린트의 ${ps}에 등장, 출판 논문에서는 ${pp}(${r}배; 프리프린트 ${pn}/${pt}편). 동료 심사 전 신호입니다.`,
+      `${Nc}: in ${ps} of recent preprints against ${pp} of published papers (${r} times; ${pn} of ${pt} preprints). A signal from work that is not yet peer-reviewed.`,
+      `${Nc}: ${itPrep("ne", ps)} dei preprint recenti contro ${itP(pp)} degli articoli pubblicati (${r} volte; ${pn} preprint su ${pt}). Un segnale da lavori non ancora revisionati tra pari.`,
+      `${Nc} : dans ${ps} des prépublications récentes contre ${pp} des articles publiés (${r} fois ; ${pn} prépublications sur ${pt}). Un signal issu de travaux pas encore évalués par les pairs.`]}; }
+  return null; };
+/* ranking lists from trend_dynamics: accelerating topics (-> spotlights the comet) and converging pairs (-> scrolls to the pair) */
+Object.assign(RKL, {accelerating_topics: {t: ["속도가 붙은 주제", "Accelerating topics", "Temi in accelerazione", "Sujets en accélération"], c: "#ff6b4a"},
+  converging_pairs: {t: ["가까워지는 주제 쌍", "Converging pairs", "Coppie convergenti", "Paires convergentes"], c: "#c084fc"}});
+const tpEnt = (id, ko, en) => ({category: String(id || "").split(":")[0], label: ko, label_en: en});
+const tpPairN = e => `${tpNm(tpEnt(e.a, e.a_label, e.a_label_en))} + ${tpNm(tpEnt(e.b, e.b_label, e.b_label_en))}`;
+const TPRK = {
+  accelerating_topics: {val: e => ({v: (e.value > 0 ? "+" : "") + s2(e.value), u: K("가속 (연 로그성장 변화)", "pace gain (Δ log-growth/yr)", "accelerazione (Δ crescita log/anno)", "accélération (Δ croissance log/an)")}),
+    name: (e, s) => tpNm(e, s), sub: e => `<span class="bdg" style="color:${tpStC(e.stage)};border-color:${tpStC(e.stage)}66">${esc(tpStN(e.stage))}</span>${K(`연 ${tpG(e.growth_percent)}`, `${tpG(e.growth_percent)} a year`, `${tpG(e.growth_percent)} l'anno`, `${tpG(e.growth_percent)} par an`)}${e.papers != null ? " · " + nP(e.papers) : ""}`},
+  converging_pairs: {val: e => ({v: tpX(e.value), u: K("lift 비 (최근 2년 ÷ 3년 전)", "lift ratio (last 2 y ÷ 3 y earlier)", "rapporto di lift (ultimi 2 anni ÷ 3 anni prima)", "rapport de lift (2 dernières années ÷ 3 ans plus tôt)")}),
+    name: e => tpPairN(e), sub: e => K(`공동 논문 ${fmt(e.joint_papers)}편 · 지금 lift ${tpX(e.lift_recent)}`, `${fmt(e.joint_papers)} joint papers · lift now ${tpX(e.lift_recent)}`, `${fmt(e.joint_papers)} articoli in comune · lift attuale ${tpX(e.lift_recent)}`, `${fmt(e.joint_papers)} articles communs · lift actuel ${tpX(e.lift_recent)}`)}};
+/* "what · how to read · key point" blocks of the Trend pulse tab and of its two ranking cards */
+Object.assign(RB, {
+i_tp_strip: {
+  what: {eli10: ["과학자들이 요즘 무엇을 더 많이, 무엇을 덜 이야기하는지 한눈에 보여 줘요. 알약 모양 버튼은 주제가 지금 어떤 상태인지 나눈 거예요.", "A quick look at what scientists talk about more, and less, these days. Each pill groups topics by how they are doing right now.", "Uno sguardo veloce a ciò di cui gli scienziati parlano di più, e di meno, in questo periodo. Ogni pillola raggruppa i temi in base a come stanno andando adesso.", "Un coup d'œil sur ce dont les scientifiques parlent plus, et moins, en ce moment. Chaque pastille regroupe les sujets selon leur état actuel."],
+    eli20: ["주제(질병·미생물·개입·대사물질·방법·부위)를 생애 단계별로 센 요약과, 데이터가 고른 주요 흐름입니다.", "Topics (conditions, microbes, interventions, metabolites, methods, body sites) counted by lifecycle stage, plus the main stories the data picked.", "Temi (patologie, microbi, interventi, metaboliti, metodi, sedi corporee) contati per fase del ciclo di vita, più le storie principali scelte dai dati.", "Sujets (pathologies, microbes, interventions, métabolites, méthodes, sites corporels) comptés par étape du cycle de vie, plus les principales histoires choisies par les données."],
+    pro: ["단계는 각 주제의 속도(논문 비율의 연 로그 성장률)·가속·6년 최고치 대비 수준에 공개 기준값 규칙을 정해진 순서로 적용해 정합니다. 주요 흐름은 규칙으로 유형마다 몇 개만 고르며, 손으로 만든 목록은 없습니다.", "Stages come from threshold rules applied in a fixed order to each topic's velocity (yearly log-growth of its share of papers), acceleration and level against its six-year peak. Highlights are picked by rule, a few per story type; nothing is hand-listed.", "Le fasi derivano da regole a soglia applicate in ordine fisso a velocità (crescita logaritmica annua della quota di articoli), accelerazione e livello rispetto al picco di sei anni di ogni tema. Le storie in evidenza sono scelte da regole, poche per tipo; nessun elenco manuale.", "Les étapes découlent de règles à seuils appliquées dans un ordre fixe à la vitesse (croissance logarithmique annuelle de la part d'articles), à l'accélération et au niveau par rapport au pic sur six ans de chaque sujet. Les histoires mises en avant sont choisies par des règles, quelques-unes par type ; aucune liste manuelle."]},
+  how: {eli10: ["버튼을 누르면 아래 혜성 지도에 그 상태의 주제만 남아요. 이야기 칩을 누르면 그 주제의 혜성을 찾아 줘요.", "Click a pill to keep only those topics on the comet map below. Click a story chip to find that topic's comet.", "Clicca una pillola per lasciare solo quei temi nella mappa delle comete qui sotto. Clicca una storia per trovare la cometa di quel tema.", "Clique sur une pastille pour ne garder que ces sujets sur la carte des comètes ci-dessous. Clique sur une histoire pour trouver la comète de ce sujet."],
+    eli20: ["알약 = 단계와 주제 수(누르면 혜성 지도 필터, 다시 누르면 해제) · 색 = 혜성 색 · 이야기 칩 = 데이터가 고른 흐름(누르면 해당 혜성 강조). 수는 아래에서 켠 범주만 셉니다.", "Pill = stage and number of topics (click to filter the comet map, click again to clear) · colour = comet colour · story chip = a data-picked highlight (click to spotlight its comet). Counts cover the categories switched on below.", "Pillola = fase e numero di temi (clicca per filtrare la mappa, clicca di nuovo per togliere il filtro) · colore = colore della cometa · storia = un'evidenza scelta dai dati (clicca per mettere in luce la sua cometa). I conteggi riguardano le categorie attive qui sotto.", "Pastille = étape et nombre de sujets (cliquez pour filtrer la carte, recliquez pour annuler) · couleur = couleur de la comète · histoire = un fait marquant choisi par les données (cliquez pour mettre sa comète en avant). Les effectifs portent sur les catégories activées ci-dessous."],
+    pro: ["규칙 확인 순서: 잠잠함 → 새로 떠오름 → 되살아남 → 가속 → 정점 → 꾸준한 상승 → 식는 중 → 변화 없음. 한 주제는 한 단계에만 속합니다. 최소 논문 수에 못 미친 항목은 빠집니다.", "Rules are checked in this order: dormant → emerging → reviving → accelerating → peaking → steady rise → cooling → steady; a topic gets exactly one stage. Topics below the volume floor are omitted.", "Le regole sono verificate in quest'ordine: dormiente → emergente → in ripresa → in accelerazione → al picco → crescita costante → in raffreddamento → stabile; ogni tema ha una sola fase. I temi sotto la soglia di volume sono esclusi.", "Les règles sont vérifiées dans cet ordre : en sommeil → émergent → en reprise → en accélération → au sommet → hausse régulière → en refroidissement → stable ; chaque sujet n'a qu'une étape. Les sujets sous le seuil de volume sont exclus."]},
+  key: ({n, up, down, pk, st, om}) => { if (!n) return null; const o = om ? fmt(om) : "";
+    return {eli10: [`지금 보는 주제 ${fmt(n)}개 중 ${fmt(up)}개는 뜨거워지고, ${fmt(down)}개는 식고 있어요. 나머지 대부분은 예전과 비슷해요.`, `Of the ${fmt(n)} topics shown, ${fmt(up)} are heating up and ${fmt(down)} are cooling down. Most of the rest are about the same as before.`, `Dei ${fmt(n)} temi mostrati, ${fmt(up)} si stanno scaldando e ${fmt(down)} si stanno raffreddando. Quasi tutti gli altri sono più o meno come prima.`, `Sur les ${fmt(n)} sujets affichés, ${fmt(up)} se réchauffent et ${fmt(down)} se refroidissent. Presque tous les autres sont à peu près comme avant.`],
+      eli20: [`${fmt(n)}개 주제 중 상승 ${fmt(up)}개(새로 떠오름·가속·꾸준한 상승·되살아남), 정점 ${fmt(pk)}개, 하락 ${fmt(down)}개(식는 중·잠잠함), 변화 없음 ${fmt(st)}개입니다.${o ? ` 논문 수가 적어 빠진 항목은 ${o}개입니다.` : ""}`,
+        `${fmt(n)} topics: ${fmt(up)} rising (emerging, accelerating, steady rise, reviving), ${fmt(pk)} peaking, ${fmt(down)} falling (cooling, dormant) and ${fmt(st)} steady.${o ? ` ${o} low-volume topics are left out.` : ""}`,
+        `${fmt(n)} temi: ${fmt(up)} in crescita (emergenti, in accelerazione, crescita costante, in ripresa), ${fmt(pk)} al picco, ${fmt(down)} in calo (in raffreddamento, dormienti) e ${fmt(st)} stabili.${o ? ` ${o} temi a basso volume sono esclusi.` : ""}`,
+        `${fmt(n)} sujets : ${fmt(up)} en hausse (émergents, en accélération, hausse régulière, en reprise), ${fmt(pk)} au sommet, ${fmt(down)} en baisse (en refroidissement, en sommeil) et ${fmt(st)} stables.${o ? ` ${o} sujets à faible volume sont exclus.` : ""}`]}; }},
+i_tp_comet: {
+  what: {eli10: ["주제 하나하나가 빛나는 혜성이에요. 오른쪽에 있을수록 요즘 더 뜨거워지고, 왼쪽일수록 식고 있어요. 위에 있을수록 큰 주제예요. 꼬리는 지난 몇 년 동안 지나온 길이에요.", "Every topic is a glowing comet. Further right = heating up, further left = cooling down. Higher = a bigger topic. The tail is the path it took over the last few years.", "Ogni tema è una cometa luminosa. Più a destra = si scalda, più a sinistra = si raffredda. Più in alto = un tema più grande. La coda è la strada percorsa negli ultimi anni.", "Chaque sujet est une comète lumineuse. Plus à droite = il se réchauffe, plus à gauche = il se refroidit. Plus haut = un sujet plus important. La queue est le chemin parcouru ces dernières années."],
+    eli20: ["각 주제의 현재 위치입니다: 가로 = 탄력(논문 비율의 연간 변화), 세로 = 크기(논문 비율, 로그 눈금). 꼬리는 지난 6년의 궤적, 색은 지금의 단계, 크기는 최근 1년 논문 수입니다.", "Where each topic stands: across = momentum (yearly change in its share of papers), up = size (share of papers, log scale). The tail is its path over the last six years, colour its stage today, size its papers in the last year.", "Dove si trova ogni tema: in orizzontale = slancio (variazione annua della sua quota di articoli), in verticale = dimensione (quota di articoli, scala logaritmica). La coda è il percorso degli ultimi sei anni, il colore la fase di oggi, la dimensione gli articoli dell'ultimo anno.", "Où se situe chaque sujet : à l'horizontale = élan (variation annuelle de sa part d'articles), à la verticale = taille (part d'articles, échelle logarithmique). La queue est son trajet sur six ans, la couleur son étape actuelle, la taille ses articles de la dernière année."],
+    pro: ["x = 속도 v = ln(최근 완성 4분기 비율 ÷ 그 전 4분기 비율), asinh 눈금(극단값은 가장자리에 고정). y = 수준(4분기 비율, 로그). 궤적의 점은 가장 최근 완성 분기에서 끝나는 연속 4분기(rolling year)이며, 미완성 분기는 쓰지 않습니다.", "x = velocity v = ln(share of the last 4 complete quarters ÷ share of the 4 before), drawn on an asinh scale (extremes are pinned to the edge). y = level (4-quarter share, log). Trajectory points are rolling years ending at the newest complete quarter; the incomplete quarter is not used.", "x = velocità v = ln(quota degli ultimi 4 trimestri completi ÷ quota dei 4 precedenti), su scala asinh (gli estremi restano sul bordo). y = livello (quota su 4 trimestri, log). I punti della traiettoria sono anni mobili che finiscono all'ultimo trimestre completo; il trimestre incompleto non è usato.", "x = vitesse v = ln(part des 4 derniers trimestres complets ÷ part des 4 précédents), sur une échelle asinh (les extrêmes restent au bord). y = niveau (part sur 4 trimestres, log). Les points de la trajectoire sont des années glissantes finissant au dernier trimestre complet ; le trimestre incomplet n'est pas utilisé."]},
+  how: ({vmin, z, minp, miny}) => { const g = vmin != null ? tpGv(vmin) : "", v = vmin != null ? n1(vmin) : "";
+    return {eli10: ["▶를 누르면 해마다 혜성이 움직이는 걸 볼 수 있어요. 혜성에 마우스를 올리면 이름이 나오고, 누르면 옆에 자세한 카드가 열려요. 칩으로 종류를 고르고, 검색창에 이름을 쳐서 찾을 수도 있어요. 흐린 점은 별로 변하지 않은 주제예요.", "Press ▶ to watch the comets move year by year. Hover a comet for its name; click it to open its card next to the map. Pick kinds with the chips, or type a name in the search box. Faint dots are topics that hardly changed.", "Premi ▶ per vedere le comete muoversi anno dopo anno. Passa su una cometa per il nome; cliccala per aprire la sua scheda accanto alla mappa. Scegli i tipi con le etichette o scrivi un nome nella ricerca. I puntini sbiaditi sono temi quasi fermi.", "Appuie sur ▶ pour voir les comètes bouger année après année. Survole une comète pour son nom ; clique dessus pour ouvrir sa fiche à côté de la carte. Choisis les types avec les étiquettes ou tape un nom dans la recherche. Les points pâles sont des sujets presque inchangés."],
+      eli20: ["▶ / 슬라이더 = 연도 이동 · 칩 = 범주 켜기·끄기 · 검색 = 주제를 찾아 강조 · 혜성 클릭 = 추세 카드(분기별 추이, 단계 규칙, 주의 표시, 예시 논문, 출처) · 흐린 점 = '변화 없음' 단계 · 가운데 띠 = 뚜렷한 변화로 보지 않는 범위. 개념 용어는 성장했기 때문에 뽑힌 것이라 기본으로 꺼 두었습니다.", "▶ / slider = move through the years · chips = switch categories on or off · search = find and spotlight a topic · click a comet = its trend card (quarterly curve, stage rule, flags, example papers, source) · faint dots = 'steady' topics · centre band = changes too small to count. Concept terms are off by default because they were selected for growing.", "▶ / cursore = scorri gli anni · etichette = attiva o disattiva le categorie · ricerca = trova e metti in luce un tema · clic su una cometa = la sua scheda (curva trimestrale, regola della fase, avvertenze, articoli d'esempio, fonte) · puntini sbiaditi = temi «stabili» · fascia centrale = variazioni troppo piccole per contare. I termini concettuali sono disattivati perché selezionati proprio per la loro crescita.", "▶ / curseur = parcourir les années · étiquettes = activer ou désactiver les catégories · recherche = trouver et mettre en avant un sujet · clic sur une comète = sa fiche (courbe trimestrielle, règle de l'étape, avertissements, articles exemples, source) · points pâles = sujets « stables » · bande centrale = variations trop faibles pour compter. Les termes conceptuels sont désactivés par défaut car ils ont été retenus parce qu'ils progressaient."],
+      pro: [`가운데 띠 = |v| < ${v}(연 약 ${g}) · 단계 판정에는 z ≥ ${n1(z)}도 필요(z = v ÷ 표본오차 √(1/n₀ + 1/n₁)) · 6년 논문 ${fmt(minp)}편 미만 또는 최고 연도 ${fmt(miny)}편 미만은 제외 · 점 크기 ∝ √(해당 연도 논문 수) · 색은 '오늘'의 단계이며 재생 중에도 바뀌지 않습니다. 비율은 초록에서의 '언급'이며 어휘 사전에 없는 표현은 놓칩니다.`,
+        `Centre band = |v| < ${v} (about ${g} a year) · a stage also needs z ≥ ${n1(z)} (z = v ÷ sampling error √(1/n₀ + 1/n₁)) · topics under ${fmt(minp)} papers in six years or under ${fmt(miny)} in their best year are omitted · dot size ∝ √(papers that year) · colour is today's stage and does not change during playback. Shares count mentions in abstracts; wording outside the lexicon is missed.`,
+        `Fascia centrale = |v| < ${v} (circa ${g} l'anno) · per una fase serve anche z ≥ ${n1(z)} (z = v ÷ errore di campionamento √(1/n₀ + 1/n₁)) · esclusi i temi con meno di ${fmt(minp)} articoli in sei anni o meno di ${fmt(miny)} nell'anno migliore · dimensione ∝ √(articoli dell'anno) · il colore è la fase di oggi e non cambia durante la riproduzione. Le quote contano le menzioni negli abstract; le formulazioni fuori dal lessico sfuggono.`,
+        `Bande centrale = |v| < ${v} (environ ${g} par an) · une étape exige aussi z ≥ ${n1(z)} (z = v ÷ erreur d'échantillonnage √(1/n₀ + 1/n₁)) · sujets de moins de ${fmt(minp)} articles en six ans ou de moins de ${fmt(miny)} dans leur meilleure année exclus · taille ∝ √(articles de l'année) · la couleur est l'étape actuelle et ne change pas pendant la lecture. Les parts comptent les mentions dans les résumés ; les formulations hors lexique échappent.`]}; },
+  key: ({n, hot, cold}) => { if (!n || (!hot && !cold)) return null; const H = hot ? tpNm(hot) : "", Cn = cold ? tpNm(cold) : "", hg = hot ? tpG(hot.growth_percent) : "", cg = cold ? tpG(cold.growth_percent) : "", hs = hot ? tpPc(hot.level) : "", cs = cold ? tpPc(cold.level) : "";
+    const j = a => a.filter(Boolean).join(" ");
+    return {eli10: [j([hot && `지금 가장 빨리 뜨거워지는 주제는 ${H}${jp(tpRaw(hot), "이에요", "예요")} (1년에 ${hg}).`, cold && `가장 빨리 식는 주제는 ${Cn}${jp(tpRaw(cold), "이에요", "예요")} (${cg}).`]),
+        j([hot && `Heating up fastest right now: ${H} (${hg} in a year).`, cold && `Cooling fastest: ${Cn} (${cg}).`]),
+        j([hot && `Si scalda più in fretta: ${H} (${hg} in un anno).`, cold && `Si raffredda più in fretta: ${Cn} (${cg}).`]),
+        j([hot && `Se réchauffe le plus vite : ${H} (${hg} en un an).`, cold && `Se refroidit le plus vite : ${Cn} (${cg}).`])],
+      eli20: [j([`표시된 ${fmt(n)}개 주제 중`, hot && `가장 뚜렷한 상승은 ${H}(연 ${hg}, 논문 비율 ${hs})${cold ? "," : "입니다."}`, cold && `가장 뚜렷한 하락은 ${Cn}(연 ${cg}, ${cs})입니다.`, "뚜렷함은 z 값 기준입니다."]),
+        j([`Among the ${fmt(n)} topics shown,`, hot && `the clearest rise is ${H} (${hg} a year, ${hs} of papers)${cold ? " and" : "."}`, cold && `the clearest fall is ${Cn} (${cg} a year, ${cs}).`, "'Clearest' = largest z."]),
+        j([`Tra i ${fmt(n)} temi mostrati,`, hot && `l'aumento più netto è ${H} (${hg} l'anno, ${itP(hs)} degli articoli)${cold ? " e" : "."}`, cold && `il calo più netto è ${Cn} (${cg} l'anno, ${cs}).`, "«Più netto» = z più grande."]),
+        j([`Parmi les ${fmt(n)} sujets affichés,`, hot && `la hausse la plus nette est ${H} (${hg} par an, ${hs} des articles)${cold ? " et" : "."}`, cold && `la baisse la plus nette est ${Cn} (${cg} par an, ${cs}).`, "« La plus nette » = z le plus grand."])]}; }},
+i_tp_cur: {
+  what: {eli10: ["연구 방법이나 재료가 해마다 어떻게 바뀌는지 보여 주는 강물이에요. 띠가 두꺼워지면 더 많이 쓰이고, 얇아지면 덜 쓰여요.", "A river that shows how the ways of doing research change over the years. A band that gets thicker is used more; one that gets thinner is used less.", "Un fiume che mostra come cambiano negli anni i modi di fare ricerca. Una fascia che si allarga è usata di più; una che si assottiglia, di meno.", "Une rivière qui montre comment les façons de faire de la recherche changent au fil des ans. Une bande qui s'élargit est plus utilisée ; une bande qui s'amincit l'est moins."],
+    eli20: ["분야 전체의 구성 변화입니다: 방법·시퀀싱·시료 부위·연구 설계·범주·몸 부위별 논문 비율을 분기마다 쌓아 흐름으로 그렸습니다.", "How the make-up of the field shifts: the share of papers per method, sequencing type, sample site, study design, category or body site, stacked quarter by quarter into a stream.", "Come cambia la composizione del settore: la quota di articoli per metodo, tipo di sequenziamento, sede del campione, disegno dello studio, categoria o sede corporea, impilata trimestre per trimestre in un flusso.", "Comment la composition du domaine évolue : la part d'articles par méthode, type de séquençage, site de prélèvement, type d'étude, catégorie ou site corporel, empilée trimestre après trimestre en un flux."],
+    pro: ["띠 두께 = 4분기로 평활한 분기별 비율. 분모는 묶음마다 다릅니다(전체 논문, 또는 초록에서 그 특성을 읽을 수 있었던 논문). '늘어남/줄어듦'은 첫 해 대 마지막 해의 변화가 기준값(z와 최소 배수)을 넘은 항목입니다. 한 논문이 여러 항목에 들 수 있어 합이 100%가 아닐 수 있습니다.", "Band thickness = quarterly share smoothed over 4 quarters. The denominator depends on the group (all corpus papers, or the papers whose feature could be read from the abstract). 'Gained/lost' = first-year vs last-year change beyond the thresholds (z and a minimum ratio). A paper can fall in several series, so bands need not sum to 100%.", "Spessore della fascia = quota trimestrale lisciata su 4 trimestri. Il denominatore dipende dal gruppo (tutti gli articoli, o quelli la cui caratteristica si legge dall'abstract). «In crescita/in calo» = variazione tra primo e ultimo anno oltre le soglie (z e rapporto minimo). Un articolo può rientrare in più serie: le fasce non sommano per forza a 100%.", "Épaisseur de la bande = part trimestrielle lissée sur 4 trimestres. Le dénominateur dépend du groupe (tous les articles, ou ceux dont la caractéristique se lit dans le résumé). « En hausse/en baisse » = variation entre première et dernière année au-delà des seuils (z et rapport minimal). Un article peut relever de plusieurs séries : les bandes ne totalisent pas forcément 100 %."]},
+  how: {eli10: ["위 버튼으로 무엇을 볼지 골라요. 띠나 이름을 누르면 숫자가 나와요. 아래 카드는 가장 많이 늘거나 줄어든 것을 알려 줘요.", "Pick what to look at with the buttons. Click a band or a name to see its numbers. The cards below show what grew or shrank the most.", "Scegli cosa guardare con i pulsanti. Clicca una fascia o un nome per vedere i numeri. Le schede sotto mostrano cosa è cresciuto o calato di più.", "Choisis ce que tu veux voir avec les boutons. Clique sur une bande ou un nom pour voir ses chiffres. Les cartes en dessous montrent ce qui a le plus augmenté ou diminué."],
+    eli20: ["버튼 = 묶음 선택 · 가로 = 분기(왼쪽이 과거) · 띠 두께 = 논문 비율 · 띠·범례 클릭 = 첫 해와 마지막 해의 비율 · ▲ 늘어남 / ▼ 줄어듦 카드 = 기준을 넘은 변화만.", "Buttons = group · across = quarters (past on the left) · band thickness = share of papers · click a band or legend entry = its first-year and last-year share · ▲ gained / ▼ lost cards = only changes beyond the thresholds.", "Pulsanti = gruppo · in orizzontale = trimestri (passato a sinistra) · spessore = quota di articoli · clic su una fascia o voce della legenda = quota del primo e dell'ultimo anno · schede ▲ in crescita / ▼ in calo = solo variazioni oltre le soglie.", "Boutons = groupe · à l'horizontale = trimestres (passé à gauche) · épaisseur = part d'articles · clic sur une bande ou une entrée de légende = sa part la première et la dernière année · cartes ▲ en hausse / ▼ en baisse = seulement les variations au-delà des seuils."]},
+  key: ({G, up, dn, y0, y1}) => { if (!G) return null; const U = up ? esc(up.N) : "", D = dn ? esc(dn.N) : "", sg = v => (v > 0 ? "+" : "") + n1(v);
+    if (!up && !dn) return {eli10: ["여기서는 크게 변한 게 없어요.", "Nothing changed much here.", "Qui non è cambiato molto.", "Ici, rien n'a beaucoup changé."],
+      eli20: [`${esc(G)}: 기준을 넘는 변화가 없습니다.`, `${esc(G)}: no shift beyond the thresholds.`, `${esc(G)}: nessuna variazione oltre le soglie.`, `${esc(G)} : aucune variation au-delà des seuils.`]};
+    const j = a => a.filter(Boolean).join(" ");
+    return {eli10: [j([up && `가장 많이 늘었어요: ${U} (${tpPc(up.a)} → ${tpPc(up.b)}).`, dn && `가장 많이 줄었어요: ${D} (${tpPc(dn.a)} → ${tpPc(dn.b)}).`]),
+        j([up && `Grew the most: ${U} (${tpPc(up.a)} → ${tpPc(up.b)} of papers).`, dn && `Shrank the most: ${D} (${tpPc(dn.a)} → ${tpPc(dn.b)}).`]),
+        j([up && `Cresciuto di più: ${U} (${tpPc(up.a)} → ${tpPc(up.b)} degli articoli).`, dn && `Calato di più: ${D} (${tpPc(dn.a)} → ${tpPc(dn.b)}).`]),
+        j([up && `Plus forte hausse : ${U} (${tpPc(up.a)} → ${tpPc(up.b)} des articles).`, dn && `Plus forte baisse : ${D} (${tpPc(dn.a)} → ${tpPc(dn.b)}).`])],
+      eli20: [j([`${esc(G)}:`, up && `가장 큰 증가는 ${U}, ${tpPc(up.a)} → ${tpPc(up.b)}(${sg(up.p)} 포인트).`, dn && `가장 큰 감소는 ${D}, ${tpPc(dn.a)} → ${tpPc(dn.b)}(${sg(dn.p)} 포인트).`, y0 && `${esc(y0)} 대 ${esc(y1)} 기준입니다.`]),
+        j([`${esc(G)}:`, up && `largest gain ${U}, ${tpPc(up.a)} → ${tpPc(up.b)} (${sg(up.p)} points);`, dn && `largest loss ${D}, ${tpPc(dn.a)} → ${tpPc(dn.b)} (${sg(dn.p)} points);`, y0 && `${esc(y0)} vs ${esc(y1)}.`]),
+        j([`${esc(G)}:`, up && `aumento maggiore ${U}, ${tpPc(up.a)} → ${tpPc(up.b)} (${sg(up.p)} punti);`, dn && `calo maggiore ${D}, ${tpPc(dn.a)} → ${tpPc(dn.b)} (${sg(dn.p)} punti);`, y0 && `${esc(y0)} contro ${esc(y1)}.`]),
+        j([`${esc(G)} :`, up && `plus forte hausse ${U}, ${tpPc(up.a)} → ${tpPc(up.b)} (${sg(up.p)} points) ;`, dn && `plus forte baisse ${D}, ${tpPc(dn.a)} → ${tpPc(dn.b)} (${sg(dn.p)} points) ;`, y0 && `${esc(y0)} contre ${esc(y1)}.`])]}; }},
+i_tp_pair: {
+  what: {eli10: ["두 주제가 같은 보고서에 함께 나오는 일이 늘었는지 줄었는지 보여 줘요. 두 줄이 서로 꼬이면 가까워지는 중이고, 벌어지면 멀어지는 중이에요.", "Shows whether two topics turn up together in the same reports more often, or less. Strands that twist together are getting closer; strands that spread apart are drifting away.", "Mostra se due temi compaiono insieme negli stessi resoconti più spesso o meno. I fili che si intrecciano si stanno avvicinando; quelli che si allargano si stanno allontanando.", "Montre si deux sujets apparaissent ensemble dans les mêmes comptes rendus plus souvent, ou moins. Les brins qui s'entrelacent se rapprochent ; ceux qui s'écartent s'éloignent."],
+    eli20: ["서로 다른 범주의 두 주제가 한 논문에 함께 언급되는 정도(lift)가 3년 전보다 뚜렷이 달라진 쌍입니다. 꼬이는 가닥 = 합류, 벌어지는 가닥 = 분리.", "Pairs of topics from different categories whose co-mention in the same paper (lift) clearly changed from three years ago. Braiding strands = merging, parting strands = drifting.", "Coppie di temi di categorie diverse la cui co-menzione nello stesso articolo (lift) è cambiata nettamente rispetto a tre anni fa. Fili che si intrecciano = convergenza, fili che si separano = allontanamento.", "Paires de sujets de catégories différentes dont la co-mention dans un même article (lift) a nettement changé par rapport à il y a trois ans. Brins qui s'entrelacent = convergence, brins qui s'écartent = éloignement."],
+    pro: ["lift = 공동 논문 × 전체 논문 ÷ (a 논문 × b 논문), 리뷰·메타분석을 뺀 논문 기준. 최근 8분기를 3년 전 중심의 8분기와 비교한 lift 비(95% 구간)이며 Benjamini–Hochberg FDR로 걸렀고, 주제당 쌍 수에 상한이 있습니다. 공동 언급이지 인과·기전이 아닙니다.", "lift = joint papers × corpus papers ÷ (papers of a × papers of b), among papers that are not reviews or meta-analyses. The lift ratio compares the last 8 quarters with the 8 quarters centred three years earlier (95% interval), filtered by Benjamini–Hochberg FDR, with a cap of pairs per topic. Co-mention, not causation or mechanism.", "lift = articoli in comune × articoli del corpus ÷ (articoli di a × articoli di b), tra gli articoli che non sono rassegne o meta-analisi. Il rapporto di lift confronta gli ultimi 8 trimestri con gli 8 centrati tre anni prima (intervallo al 95%), filtrato con FDR di Benjamini–Hochberg e con un tetto di coppie per tema. Co-menzione, non causalità né meccanismo.", "lift = articles communs × articles du corpus ÷ (articles de a × articles de b), parmi les articles qui ne sont ni des revues ni des méta-analyses. Le rapport de lift compare les 8 derniers trimestres aux 8 trimestres centrés trois ans plus tôt (intervalle à 95 %), filtré par FDR de Benjamini–Hochberg, avec un plafond de paires par sujet. Co-mention, pas causalité ni mécanisme."]},
+  how: {eli10: ["왼쪽이 옛날, 오른쪽이 지금이에요. 줄 아래 숫자는 그 해에 둘을 함께 다룬 보고서 수예요. 카드를 누르면 실제 보고서를 볼 수 있어요. 함께 나온다고 해서 하나가 다른 하나의 원인이라는 뜻은 아니에요.", "Left is the past, right is now. The number under the strands is how many reports covered both that year. Click a card to see real reports. Showing up together does not mean one causes the other.", "A sinistra il passato, a destra oggi. Il numero sotto i fili dice quanti resoconti hanno trattato entrambi quell'anno. Clicca una scheda per vedere i resoconti veri. Comparire insieme non vuol dire che uno causi l'altro.", "À gauche le passé, à droite aujourd'hui. Le nombre sous les brins indique combien de comptes rendus ont traité les deux cette année-là. Clique sur une carte pour voir de vrais comptes rendus. Apparaître ensemble ne veut pas dire que l'un cause l'autre."],
+    eli20: ["가닥 사이가 좁고 많이 꼬일수록 lift가 높음(×1 = 우연 수준) · 각 해 아래 = lift와 공동 논문 수 · 배지 = 신뢰 수준 · 카드를 누르면 예시 논문과 조건이 열립니다. 엔진은 유의한 쌍만 보고하므로 목록이 짧을 수 있습니다.", "Narrower gap and more twists = higher lift (×1 = chance level) · under each year = lift and joint papers · badge = confidence · click a card for example papers and the match definition. The engine reports only significant pairs, so a list can be short.", "Distanza minore e più intrecci = lift più alto (×1 = livello del caso) · sotto ogni anno = lift e articoli in comune · etichetta = affidabilità · clicca una scheda per gli articoli d'esempio e la definizione. Il motore riporta solo le coppie significative: un elenco può essere breve.", "Écart plus étroit et davantage de torsions = lift plus élevé (×1 = niveau du hasard) · sous chaque année = lift et articles communs · badge = fiabilité · cliquez sur une carte pour les articles exemples et la définition. Le moteur ne rapporte que les paires significatives : une liste peut être courte."]},
+  key: ({nc, nd, tested, c, dv}) => { if (nc == null) return null; const pn = p => `${tpNm(p.a)} + ${tpNm(p.b)}`, T = tested != null ? fmt(tested) : "";
+    return {eli10: [`지금 가까워지는 짝은 ${fmt(nc)}개, 멀어지는 짝은 ${fmt(nd)}개예요.${c ? ` 가장 눈에 띄게 가까워진 짝: ${pn(c)}.` : ""}`,
+        `Right now ${fmt(nc)} ${pl(nc, "pair is", "pairs are")} getting closer and ${fmt(nd)} ${pl(nd, "is", "are")} drifting apart.${c ? ` The pair growing closest: ${pn(c)}.` : ""}`,
+        `Ora ${fmt(nc)} ${pl(nc, "coppia si avvicina", "coppie si avvicinano")} e ${fmt(nd)} ${pl(nd, "si allontana", "si allontanano")}.${c ? ` La coppia che si avvicina di più: ${pn(c)}.` : ""}`,
+        `En ce moment, ${fmt(nc)} ${pl(nc, "paire se rapproche", "paires se rapprochent")} et ${fmt(nd)} ${pl(nd, "s'éloigne", "s'éloignent")}.${c ? ` La paire qui se rapproche le plus : ${pn(c)}.` : ""}`],
+      eli20: [`${T ? `검사한 ${T}쌍 중 ` : ""}합류 ${fmt(nc)}쌍, 분리 ${fmt(nd)}쌍만 기준을 넘었습니다.${c ? ` 합류: ${pn(c)}, lift ${tpX(c.lift_base)} → ${tpX(c.lift_recent)}(공동 논문 ${fmt(c.co_papers_recent)}편).` : ""}${dv ? ` 가장 큰 분리: ${pn(dv)}, ${tpX(dv.lift_base)} → ${tpX(dv.lift_recent)}.` : ""}`,
+        `${T ? `Of ${T} pairs tested, only ` : ""}${fmt(nc)} converging and ${fmt(nd)} diverging pass the thresholds.${c ? ` Converging: ${pn(c)}, lift ${tpX(c.lift_base)} → ${tpX(c.lift_recent)} (${fmt(c.co_papers_recent)} joint papers).` : ""}${dv ? ` Largest drift: ${pn(dv)}, ${tpX(dv.lift_base)} → ${tpX(dv.lift_recent)}.` : ""}`,
+        `${T ? `Su ${T} coppie testate, superano le soglie solo ` : "Superano le soglie "}${fmt(nc)} ${pl(nc, "convergente", "convergenti")} e ${fmt(nd)} ${pl(nd, "divergente", "divergenti")}.${c ? ` Convergente: ${pn(c)}, lift ${tpX(c.lift_base)} → ${tpX(c.lift_recent)} (${fmt(c.co_papers_recent)} articoli in comune).` : ""}${dv ? ` Allontanamento maggiore: ${pn(dv)}, ${tpX(dv.lift_base)} → ${tpX(dv.lift_recent)}.` : ""}`,
+        `${T ? `Sur ${T} paires testées, seules passent les seuils : ` : "Passent les seuils : "}${fmt(nc)} ${pl(nc, "convergente", "convergentes")} et ${fmt(nd)} ${pl(nd, "divergente", "divergentes")}.${c ? ` Convergente : ${pn(c)}, lift ${tpX(c.lift_base)} → ${tpX(c.lift_recent)} (${fmt(c.co_papers_recent)} articles communs).` : ""}${dv ? ` Éloignement le plus fort : ${pn(dv)}, ${tpX(dv.lift_base)} → ${tpX(dv.lift_recent)}.` : ""}`]}; }},
+i_tp_lead: {
+  what: {eli10: ["새 연구는 보통 이런 순서로 가요: 아직 검사받지 않은 새 원고(프리프린트) → 정식 보고서 → 사람에게 해 보는 시험. 여기서는 어느 한쪽이 유난히 앞서가는 주제를 보여 줘요.", "New research usually goes in this order: brand-new unchecked papers (preprints) → published reports → tests in people (trials). This shows topics where one of those is running ahead of the others.", "La ricerca nuova di solito segue quest'ordine: articoli nuovissimi non ancora controllati (preprint) → resoconti pubblicati → prove sulle persone (sperimentazioni). Qui si vedono i temi in cui una di queste tappe corre avanti alle altre.", "La recherche nouvelle suit en général cet ordre : articles tout neufs pas encore vérifiés (prépublications) → comptes rendus publiés → essais chez des personnes. On voit ici les sujets où l'une de ces étapes court devant les autres."],
+    eli20: ["프리프린트 → 출판 논문 → 임상시험 시작, 세 흐름의 속도를 주제별로 비교해 한쪽이 뚜렷이 앞선 경우만 표시합니다.", "Preprints → published papers → trial starts: the pace of the three streams compared per topic; only topics where one is clearly ahead are flagged.", "Preprint → articoli pubblicati → avvii di sperimentazioni: il ritmo dei tre flussi confrontato per tema; sono segnalati solo i temi in cui uno è nettamente avanti.", "Prépublications → articles publiés → lancements d'essais : le rythme des trois flux comparé par sujet ; seuls les sujets où l'un est nettement en avance sont signalés."],
+    pro: ["프리프린트: 최근 창의 프리프린트 비율 ÷ 최근 1년 논문 비율(이항 검정, FDR). 임상시험: 두 개의 36개월 창에서 시험 시작 비율의 변화 ÷ 같은 기간 논문 비율의 변화(z). 시험 태그는 질병·개입 범주만 비교합니다(등록부의 미생물 태그는 제품을 뜻하기 때문).", "Preprints: share in the recent preprint window ÷ share of papers in the last rolling year (binomial test, FDR). Trials: change in the share of trial starts across two 36-month windows ÷ change in the paper share over the same spans (z). Trial tags are compared only for conditions and interventions, because a registry's organism tag means the product.", "Preprint: quota nella finestra recente dei preprint ÷ quota degli articoli nell'ultimo anno mobile (test binomiale, FDR). Sperimentazioni: variazione della quota di avvii tra due finestre di 36 mesi ÷ variazione della quota di articoli negli stessi periodi (z). I tag delle sperimentazioni si confrontano solo per patologie e interventi, perché nel registro il tag dell'organismo indica il prodotto.", "Prépublications : part dans la fenêtre récente ÷ part des articles sur la dernière année glissante (test binomial, FDR). Essais : variation de la part des lancements entre deux fenêtres de 36 mois ÷ variation de la part d'articles sur les mêmes périodes (z). Les étiquettes d'essais ne sont comparées que pour les pathologies et les interventions, car l'étiquette d'organisme d'un registre désigne le produit."]},
+  how: {eli10: ["줄 세 개가 달리기 트랙이에요. 점이 가운데 선보다 오른쪽에 있으면 늘어나는 중, 왼쪽이면 줄어드는 중이에요. 밝게 빛나는 줄이 앞서가는 쪽이에요.", "The three rows are running lanes. A dot right of the middle line is growing, left of it is shrinking. The glowing lane is the one running ahead.", "Le tre righe sono corsie di una pista. Un punto a destra della linea centrale cresce, a sinistra cala. La corsia illuminata è quella che corre avanti.", "Les trois lignes sont des couloirs de course. Un point à droite du trait central progresse, à gauche il recule. Le couloir éclairé est celui qui court devant."],
+    eli20: ["줄 = 프리프린트 / 출판 논문 / 임상시험 · 가운데 선 = ×1(변화 없음) · 점 위치 = 변화 배수(로그 눈금) · 밝은 줄 = 앞선 쪽 · 회색 '신호 없음' = 그 주제에서 비교할 자료가 부족함.", "Lanes = preprints / published papers / trials · middle line = ×1 (no change) · dot position = change factor (log scale) · lit lane = the one ahead · grey 'no signal' = too little data to compare for that topic.", "Corsie = preprint / articoli pubblicati / sperimentazioni · linea centrale = ×1 (nessuna variazione) · posizione del punto = fattore di variazione (scala log) · corsia illuminata = quella avanti · grigio «nessun segnale» = dati insufficienti per quel tema.", "Couloirs = prépublications / articles publiés / essais · trait central = ×1 (aucune variation) · position du point = facteur de variation (échelle log) · couloir éclairé = celui en avance · gris « pas de signal » = données insuffisantes pour ce sujet."]},
+  key: ({n, f, list, mt, gr, z, win, pt}) => { if (n == null) return null; const li = list || "", why = mt != null;
+    return {eli10: f > 0 ? [`비교한 주제 ${fmt(n)}개 중 ${fmt(f)}개에서만 한쪽이 뚜렷이 앞서가요. 대부분은 세 흐름이 비슷한 속도로 가요.`, `Only ${fmt(f)} of the ${fmt(n)} topics compared ${pl(f, "has", "have")} one stream clearly ahead. In most, the three move at a similar pace.`, `Solo ${fmt(f)} dei ${fmt(n)} temi confrontati ${pl(f, "ha", "hanno")} un flusso nettamente avanti. Nella maggior parte i tre procedono a un ritmo simile.`, `Seuls ${fmt(f)} des ${fmt(n)} sujets comparés ${pl(f, "a", "ont")} un flux nettement en avance. Dans la plupart, les trois avancent à un rythme proche.`]
+        : [`비교한 주제 ${fmt(n)}개 모두 세 흐름이 비슷한 속도로 가고 있어요.`, `In all ${fmt(n)} topics compared, the three streams move at a similar pace.`, `In tutti i ${fmt(n)} temi confrontati i tre flussi procedono a un ritmo simile.`, `Dans les ${fmt(n)} sujets comparés, les trois flux avancent à un rythme proche.`],
+      eli20: [`${fmt(n)}개 주제를 비교해 ${fmt(f)}개에 표시가 붙었습니다${li ? `: ${li}` : ""}.${why ? ` 표시가 적은 것은 기준이 엄격하고(시험 시작 ${fmt(mt)}건 이상, 차이 ${n1(gr)}배 이상, z ≥ ${n1(z)})${win ? ` 프리프린트 창이 짧기(${fmt(win)}일, ${fmt(pt)}편)` : ""} 때문입니다.` : ""}`,
+        `${fmt(n)} topics compared, ${fmt(f)} flagged${li ? `: ${li}` : ""}.${why ? ` Few appear because the bar is high (≥${fmt(mt)} trial starts, a ≥${n1(gr)}× gap, z ≥ ${n1(z)})${win ? ` and the preprint window is short (${fmt(win)} days, ${fmt(pt)} preprints)` : ""}.` : ""}`,
+        `${fmt(n)} temi confrontati, ${fmt(f)} segnalati${li ? `: ${li}` : ""}.${why ? ` Ne compaiono pochi perché la soglia è alta (≥${fmt(mt)} avvii di sperimentazioni, scarto ≥${n1(gr)}×, z ≥ ${n1(z)})${win ? ` e la finestra dei preprint è breve (${fmt(win)} giorni, ${fmt(pt)} preprint)` : ""}.` : ""}`,
+        `${fmt(n)} sujets comparés, ${fmt(f)} signalés${li ? ` : ${li}` : ""}.${why ? ` Peu apparaissent car le seuil est élevé (≥${fmt(mt)} lancements d'essais, écart ≥${n1(gr)}×, z ≥ ${n1(z)})${win ? ` et la fenêtre des prépublications est courte (${fmt(win)} jours, ${fmt(pt)} prépublications)` : ""}.` : ""}`]}; }},
+rk_accelerating_topics: {
+  what: {eli10: ["요즘 갑자기 더 빨리 늘기 시작한 주제예요.", "Topics that have recently started growing faster.", "Temi che di recente hanno cominciato a crescere più in fretta.", "Des sujets qui se sont mis récemment à progresser plus vite."],
+    eli20: ["논문 비율의 성장 속도가 1년 전보다 가장 크게 빨라진 주제입니다(개념 용어 제외).", "Topics whose growth in share of papers sped up the most compared with a year earlier (concept terms excluded).", "Temi la cui crescita nella quota di articoli ha accelerato di più rispetto a un anno prima (termini concettuali esclusi).", "Sujets dont la croissance de la part d'articles s'est le plus accélérée par rapport à l'année précédente (termes conceptuels exclus)."]},
+  how: {eli10: ["이름을 누르면 혜성 지도에서 그 주제를 찾아 줘요.", "Click a name to find that topic on the comet map.", "Clicca un nome per trovare quel tema nella mappa delle comete.", "Clique sur un nom pour trouver ce sujet sur la carte des comètes."],
+    eli20: ["값 = 가속(연 로그 성장률의 1년 변화) · 아래 줄 = 단계, 연 성장률, 최근 1년 논문 수 · 누르면 트렌드 맥박의 혜성 지도에서 그 주제를 비춥니다.", "Value = acceleration (change in yearly log-growth from a year earlier) · second line = stage, growth per year, papers in the last year · click to spotlight the topic on the Trend pulse comet map.", "Valore = accelerazione (variazione della crescita logaritmica annua rispetto a un anno prima) · seconda riga = fase, crescita annua, articoli dell'ultimo anno · clicca per mettere in luce il tema nella mappa delle comete.", "Valeur = accélération (variation de la croissance logarithmique annuelle par rapport à l'année précédente) · deuxième ligne = étape, croissance annuelle, articles de la dernière année · cliquez pour mettre le sujet en avant sur la carte des comètes."]},
+  key: ({L}) => rkKey(L, e => { const N = tpNm(e), Ns = tpNm(e, true), g = tpG(e.growth_percent), a = (e.value > 0 ? "+" : "") + s2(e.value), p = fmt(e.papers);
+    return {e10: [`1등은 ${N}${jp(tpRaw(e), "이에요", "예요")}. 1년에 ${g}씩 늘고, 점점 더 빨라져요.`, `Number one is ${Ns}: growing ${g} a year, and speeding up.`, `Al primo posto: ${Ns}, ${g} l'anno e sempre più veloce.`, `En tête : ${Ns}, ${g} par an et de plus en plus vite.`],
+      e20: [`1위 ${N}: 가속 ${a}, 연 ${g}(최근 1년 논문 ${p}편).`, `Top: ${Ns}, acceleration ${a}, ${g} a year (${p} papers in the last year).`, `Primo: ${Ns}, accelerazione ${a}, ${g} l'anno (${p} articoli nell'ultimo anno).`, `En tête : ${Ns}, accélération ${a}, ${g} par an (${p} articles sur la dernière année).`]}; })},
+rk_converging_pairs: {
+  what: {eli10: ["같은 보고서에 함께 나오는 일이 부쩍 늘어난 두 주제예요.", "Two topics that now turn up together in the same reports much more often.", "Due temi che ora compaiono insieme negli stessi resoconti molto più spesso.", "Deux sujets qui apparaissent désormais ensemble dans les mêmes comptes rendus bien plus souvent."],
+    eli20: ["함께 언급되는 정도(lift)가 3년 전보다 가장 크게 늘어난, 범주가 다른 주제 쌍입니다.", "Cross-category pairs whose co-mention lift rose the most compared with three years earlier.", "Coppie di categorie diverse il cui lift di co-menzione è cresciuto di più rispetto a tre anni prima.", "Paires de catégories différentes dont le lift de co-mention a le plus augmenté par rapport à il y a trois ans."]},
+  how: {eli10: ["짝을 누르면 두 줄이 꼬이는 그림으로 가요.", "Click a pair to see its two strands braid together.", "Clicca una coppia per vedere i suoi due fili intrecciarsi.", "Clique sur une paire pour voir ses deux brins s'entrelacer."],
+    eli20: ["값 = lift 비(최근 2년 ÷ 3년 전) · 아래 줄 = 공동 논문 수와 지금의 lift · 누르면 트렌드 맥박의 '합류와 분리'에서 그 쌍으로 이동합니다. 공동 언급이지 인과가 아닙니다.", "Value = lift ratio (last 2 years ÷ 3 years earlier) · second line = joint papers and today's lift · click to jump to the pair under 'Merging & drifting' in Trend pulse. Co-mention, not causation.", "Valore = rapporto di lift (ultimi 2 anni ÷ 3 anni prima) · seconda riga = articoli in comune e lift attuale · clicca per andare alla coppia in «Convergenze e allontanamenti». Co-menzione, non causalità.", "Valeur = rapport de lift (2 dernières années ÷ 3 ans plus tôt) · deuxième ligne = articles communs et lift actuel · cliquez pour aller à la paire dans « Convergences et éloignements ». Co-mention, pas causalité."]},
+  key: ({L}) => rkKey(L, e => { const N = tpPairN(e), r = s2(e.value), j = fmt(e.joint_papers);
+    return {e10: [`1등 짝은 ${N}${jp(tpRaw(tpEnt(e.b, e.b_label, e.b_label_en)), "이에요", "예요")}. 함께 나오는 일이 ${r}배가 됐어요.`, `The top pair is ${N}: they turn up together ${r} times as often as before.`, `La prima coppia: ${N}, che compaiono insieme ${r} volte più di prima.`, `La première paire : ${N}, qui apparaissent ensemble ${r} fois plus qu'avant.`],
+      e20: [`1위 ${N}: lift 비 ×${r}, 공동 논문 ${j}편.`, `Top: ${N}, lift ratio ×${r}, ${j} joint papers.`, `Prima: ${N}, rapporto di lift ×${r}, ${j} articoli in comune.`, `En tête : ${N}, rapport de lift ×${r}, ${j} articles communs.`]}; })}
+});
+function ipulse(d, pane) {
+  if (tpStop) { try { tpStop(); } catch (e) {} tpStop = null; }
+  const TD = d.trend_dynamics || {}, TT = K("트렌드 맥박", "Trend pulse", "Polso delle tendenze", "Pouls des tendances");
+  const IT = (TD.items || []).filter(x => x && x.id && x.trajectory && Array.isArray(x.trajectory.level) && x.trajectory.level.length);
+  if (!IT.length) { pane.innerHTML = noData(TT, NODATA()); return; }
+  const byId = {}; IT.forEach(x => byId[x.id] = x);
+  const YR = Array.isArray(TD.years) ? TD.years : [], NY = Math.max(1, ...IT.map(x => x.trajectory.level.length)), QS = Array.isArray(TD.quarters) ? TD.quarters : [];
+  const e10 = level === "eli10", pro = level === "pro";
+  const CATS = Object.keys(TPCAT).filter(c => IT.some(x => x.category === c)).concat([...new Set(IT.map(x => x.category))].filter(c => !TPCAT[c]));
+  // a category starts switched off when every one of its items carries the engine's 'selected_on_growth' flag (today: concept terms)
+  const biased = c => { const L = IT.filter(x => x.category === c); return L.length > 0 && L.every(x => (x.flags || []).includes("selected_on_growth")); };
+  if (!tpS.cats) tpS.cats = {}; CATS.forEach(c => { if (tpS.cats[c] == null) tpS.cats[c] = !biased(c); });
+  if (tpS.t == null || tpS.t > NY - 1) tpS.t = NY - 1;
+  if (tpS.sel && !byId[tpS.sel]) tpS.sel = ""; if (tpS.stage && !IT.some(x => x.stage === tpS.stage)) tpS.stage = "";
+  const CV = TD.convergence && typeof TD.convergence === "object" ? TD.convergence : null, PAIRS = CV ? [].concat((CV.converging || []).map(p => Object.assign({dir: "conv"}, p)), (CV.diverging || []).map(p => Object.assign({dir: "div"}, p))).filter(p => p && p.id && p.a && p.b) : [];
+  const LI = TD.leading_indicators && typeof TD.leading_indicators === "object" ? TD.leading_indicators : null;
+  const FS = TD.field_shifts && typeof TD.field_shifts === "object" && Array.isArray(TD.field_shifts.groups) ? TD.field_shifts : null, GR = FS ? FS.groups.filter(g => g && g.id && Array.isArray(g.series) && g.series.length) : [];
+  const HL = (Array.isArray(TD.highlights) ? TD.highlights : []).filter(h => h && h.id).slice(0, 12);
+  // focus handed over by a ranking entry, a discovery card or a link: {id} spotlights a comet, {pair} opens a pair
+  let jump = "";
+  { const fk = dFocus && dFocus.section === "trend_dynamics" ? dFocus.keys || {} : null, did = dFocus && !fk ? (dFocus.disease && byId["Disease:" + dFocus.disease] ? "Disease:" + dFocus.disease : dFocus.taxon && byId["Taxon:" + dFocus.taxon] ? "Taxon:" + dFocus.taxon : "") : "";
+    const id = fk && fk.id && byId[fk.id] ? fk.id : did;
+    if (id) { tpS.sel = id; tpS.cats[byId[id].category] = true; tpS.stage = ""; tpS.q = ""; tpS.t = NY - 1; jump = "comet"; }
+    else if (fk && fk.pair && PAIRS.some(p => p.id === fk.pair)) { tpS.pair = fk.pair; jump = "pair"; } }
+  if (tpS.pair && !PAIRS.some(p => p.id === tpS.pair)) tpS.pair = "";
+  if (!GR.some(g => g.id === tpS.grp)) tpS.grp = GR.length ? GR[0].id : "";
+  const inCats = () => IT.filter(x => tpS.cats[x.category]);
+  const qn = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
+  const names = x => [x.label, x.label_en, x.key, lang === "ko" ? "" : tpRaw(x)].filter(Boolean).map(qn);
+  const matches = () => { const q = qn(tpS.q); if (!q) return []; return inCats().filter(x => names(x).some(n => n.includes(q))).sort((a, b) => (names(b).includes(q) - names(a).includes(q)) || (b.papers_last_year || 0) - (a.papers_last_year || 0)); };
+  const RISE = ["emerging", "accelerating", "steady_rising", "reviving"], FALL = ["cooling", "dormant"];
+  const artefact = x => (x.flags || []).some(f => f === "higher_rank_name" || f === "selected_on_growth");
+  const stageLine = x => { const s = TPST[x.stage]; return s ? L4(s.s) : ""; };
+  const state = x => `${tpStN(x.stage)} · ${K(`논문의 ${tpPc(x.level)}`, `${tpPc(x.level)} of papers`, `${tpPc(x.level)} degli articoli`, `${tpPc(x.level)} des articles`)} · ${K(`연 ${tpG(x.growth_percent)}`, `${tpG(x.growth_percent)} a year`, `${tpG(x.growth_percent)} l'anno`, `${tpG(x.growth_percent)} par an`)}`;
+  const vmin = tpThr("velocity_min", 0.1);
+
+  /* ---------- skeleton ---------- */
+  const intro = V({eli10: ["과학자들의 관심이 어디로 움직이는지 보여 주는 곳이에요. 뜨거워지는 주제, 식는 주제, 서로 가까워지는 주제를 그림으로 볼 수 있어요.", "This is where you can see which way scientists' attention is moving: topics heating up, topics cooling down, and topics growing closer together.", "Qui si vede in che direzione si muove l'attenzione degli scienziati: temi che si scaldano, temi che si raffreddano e temi che si avvicinano.", "Ici, on voit dans quel sens se déplace l'attention des scientifiques : des sujets qui se réchauffent, d'autres qui se refroidissent, d'autres qui se rapprochent."],
+    eli20: ["분기별 논문 비율로 본 주제의 움직임입니다. 모든 주제를 혜성으로 그린 지도, 분야의 구성 변화, 가까워지거나 멀어지는 주제 쌍, 프리프린트·논문·임상시험의 선후를 한 화면에 모았습니다.", "How topics move, measured by their quarterly share of papers: a comet map of every topic, the shifting make-up of the field, pairs of topics merging or drifting apart, and whether preprints, papers or trials run ahead.", "Come si muovono i temi, misurati dalla quota trimestrale di articoli: una mappa a comete di tutti i temi, la composizione del settore che cambia, coppie di temi che convergono o si allontanano, e chi corre avanti tra preprint, articoli e sperimentazioni.", "Comment bougent les sujets, mesurés par leur part trimestrielle d'articles : une carte en comètes de tous les sujets, la composition changeante du domaine, des paires de sujets qui convergent ou s'éloignent, et qui court devant entre prépublications, articles et essais."],
+    pro: [`분기별 논문 비율(월별 수집 상한 때문에 편수가 아닌 비율)에서 계산한 속도·가속·버스트·단계입니다. 창 ${fmt(tpThr("window_quarters", 24))}분기, 평활 ${fmt(tpThr("smooth_quarters", 4))}분기. 미완성 분기${TD.incomplete_quarter ? `(${tpQ(TD.incomplete_quarter)})` : ""}는 표시만 하고 통계에 쓰지 않습니다. 모든 항목에 논문 수·예시 논문·매칭 정의가 붙습니다.`,
+      `Velocity, acceleration, burst and stage computed from quarterly shares of corpus papers (shares, not counts, because collection is capped per month). Window ${fmt(tpThr("window_quarters", 24))} quarters, smoothing ${fmt(tpThr("smooth_quarters", 4))}. The incomplete quarter${TD.incomplete_quarter ? ` (${tpQ(TD.incomplete_quarter)})` : ""} is shown but never enters a statistic. Every item carries its paper counts, example papers and match definition.`,
+      `Velocità, accelerazione, burst e fase calcolati dalle quote trimestrali degli articoli del corpus (quote, non conteggi, perché la raccolta ha un tetto mensile). Finestra di ${fmt(tpThr("window_quarters", 24))} trimestri, lisciatura su ${fmt(tpThr("smooth_quarters", 4))}. Il trimestre incompleto${TD.incomplete_quarter ? ` (${tpQ(TD.incomplete_quarter)})` : ""} è mostrato ma non entra mai in una statistica. Ogni voce porta i suoi conteggi, articoli d'esempio e definizione di corrispondenza.`,
+      `Vitesse, accélération, burst et étape calculés à partir des parts trimestrielles des articles du corpus (des parts, pas des nombres, car la collecte est plafonnée chaque mois). Fenêtre de ${fmt(tpThr("window_quarters", 24))} trimestres, lissage sur ${fmt(tpThr("smooth_quarters", 4))}. Le trimestre incomplet${TD.incomplete_quarter ? ` (${tpQ(TD.incomplete_quarter)})` : ""} est affiché mais n'entre jamais dans une statistique. Chaque élément porte ses effectifs, ses articles exemples et sa définition de correspondance.`]});
+  const yrShort = i => YR[i] ? tpQ(YR[i].to_q) : String(i + 1);
+  pane.innerHTML = `<div class="box tp-top"><h2>${TT}: ${K("지금 무엇이 뜨고 무엇이 식는가", "what is heating up and what is cooling down", "cosa si scalda e cosa si raffredda", "ce qui se réchauffe et ce qui se refroidit")}</h2><p class="hint">${intro}</p>
+      ${readBox("i_tp_strip", null, "rb-tps")}${secCav("trend_dynamics")}
+      <div class="tp-pills" id="tp-pills" role="group" aria-label="${esc(K("단계로 걸러 보기", "Filter by stage", "Filtra per fase", "Filtrer par étape"))}"></div>
+      ${HL.length ? `<div class="tp-hlw"><span class="dfl">${K("데이터가 고른 흐름", "Picked by the data", "Scelte dai dati", "Choisies par les données")}</span><div class="tp-hl" id="tp-hl"></div></div>` : ""}</div>
+    <div class="box tp-hero" id="tp-hero"><h2>${K("혜성 지도", "Comet map", "Mappa delle comete", "Carte des comètes")}</h2>${readBox("i_tp_comet", {vmin, z: tpThr("z", 2), minp: tpThr("min_papers", 100), miny: tpThr("min_year_papers", 25)}, "rb-tpc")}
+      <div class="tp-ctl"><div class="seg tp-cats" id="tp-cats" role="group" aria-label="${esc(K("범주", "Categories", "Categorie", "Catégories"))}"></div>
+        <label class="tp-find"><span aria-hidden="true">⌕</span><input type="search" id="tp-q" list="tp-names" autocomplete="off" placeholder="${esc(K("주제 찾기 (예: 이름 일부)", "Find a topic (type part of a name)", "Trova un tema (scrivi parte del nome)", "Trouver un sujet (tapez une partie du nom)"))}" aria-label="${esc(K("주제 찾기", "Find a topic", "Trova un tema", "Trouver un sujet"))}" value="${esc(tpS.q)}"><datalist id="tp-names"></datalist></label>
+        <span class="tp-qs" id="tp-qs" role="status"></span></div>
+      <div class="tp-grid"><div class="tp-field" id="tp-field"><canvas id="tp-cv" role="img" aria-label="${esc(K("혜성 지도: 가로는 탄력, 세로는 크기", "Comet map: momentum across, size up", "Mappa delle comete: slancio in orizzontale, dimensione in verticale", "Carte des comètes : élan à l'horizontale, taille à la verticale"))}"></canvas><div class="tp-tip" id="tp-tip" hidden></div></div>
+        <aside class="tp-card detail" id="tp-card" aria-live="polite"></aside></div>
+      <div class="tp-time"><button type="button" class="tp-play" id="tp-play" aria-pressed="false"></button>
+        <div class="tp-scrub"><input type="range" id="tp-range" min="0" max="${(NY - 1) * 100}" step="1" value="${Math.round(tpS.t * 100)}" aria-label="${esc(K("연도 이동", "Move through the years", "Scorri gli anni", "Parcourir les années"))}">
+          <div class="tp-ticks" id="tp-ticks">${Array.from({length: NY}, (_, i) => `<button type="button" data-y="${i}" title="${esc(tpPer(YR[i]))}">${esc(yrShort(i))}</button>`).join("")}</div></div>
+        <output class="tp-now" id="tp-now"></output></div>
+      <p class="hint tp-leg">${K("● 크기 = 그 해 논문 수 · 색 = 오늘의 단계 · 꼬리 = 지나온 길 · 흐린 점 = 변화 없음", "● size = papers that year · colour = stage today · tail = the path so far · faint dot = steady", "● dimensione = articoli dell'anno · colore = fase di oggi · coda = il percorso fin qui · puntino sbiadito = stabile", "● taille = articles de l'année · couleur = étape actuelle · queue = le chemin parcouru · point pâle = stable")}</p></div>
+    ${GR.length ? `<div class="box" id="tp-cur"><h2>${K("물줄기: 분야 자체가 어떻게 바뀌나", "Currents: how the field itself is shifting", "Correnti: come cambia il settore stesso", "Courants : comment le domaine lui-même évolue")}</h2>${readBox("i_tp_cur", null, "rb-tpf")}
+      <div class="seg" id="tp-grp">${GR.map(g => `<button data-g="${esc(g.id)}" class="${g.id === tpS.grp ? "on" : ""}">${TPGRP[g.id] ? L4(TPGRP[g.id]) : esc(lang === "ko" ? g.id : xlate(cap(String(g.id).replace(/_/g, " "))))}</button>`).join("")}</div>
+      <div id="tp-stream"></div></div>` : ""}
+    ${CV ? `<div class="box" id="tp-pairs"><h2>${K("합류와 분리: 가까워지는 주제, 멀어지는 주제", "Merging & drifting: topics growing together or apart", "Convergenze e allontanamenti: temi che si avvicinano o si separano", "Convergences et éloignements : des sujets qui se rapprochent ou s'écartent")}</h2>${readBox("i_tp_pair", null, "rb-tpp")}<div id="tp-pl"></div></div>` : ""}
+    ${LI ? `<div class="box" id="tp-lead"><h2>${K("앞서가나 뒤따르나: 프리프린트 → 논문 → 임상시험", "Ahead or behind: preprints → papers → trials", "Avanti o indietro: preprint → articoli → sperimentazioni", "En avance ou en retard : prépublications → articles → essais")}</h2>${readBox("i_tp_lead", null, "rb-tpl")}<div id="tp-ll"></div></div>` : ""}`;
+
+  /* ---------- stage pills + highlight chips ---------- */
+  const pills = () => { const L = inCats(), n = {}; L.forEach(x => n[x.stage] = (n[x.stage] || 0) + 1);
+    const order = TPSTAGES.filter(s => n[s]).concat(Object.keys(n).filter(s => !TPSTAGES.includes(s)));
+    $("tp-pills").innerHTML = `<button type="button" class="tp-pill all${tpS.stage ? "" : " on"}" data-st="" aria-pressed="${!tpS.stage}"><span>${K("전체", "All", "Tutti", "Tous")}</span><b>${fmt(L.length)}</b></button>` +
+      order.map(s => `<button type="button" class="tp-pill${tpS.stage === s ? " on" : ""}" data-st="${esc(s)}" aria-pressed="${tpS.stage === s}" style="--sc:${tpStC(s)}" data-tip="${esc((TPST[s] ? cap(L4(TPST[s].s)) + ". " : "") + (e10 ? "" : tpTx((TD.stage_rules || {})[s])))}"><i aria-hidden="true"></i><span>${esc(tpStN(s))}</span><b>${fmt(n[s])}</b></button>`).join("");
+    const c = s => s.reduce((a, k) => a + (n[k] || 0), 0);
+    rbKey("rb-tps", "i_tp_strip", {n: L.length, up: c(RISE), down: c(FALL), pk: n.peaking || 0, st: n.steady || 0, om: TD.omitted_below_volume}); };
+  const hlChips = () => { const box = $("tp-hl"); if (!box) return;
+    box.innerHTML = HL.map(h => { const x = tpDisc(h), s = x ? dstory(x) : null, ent = (h.entities || [])[0] || "", it = byId[ent], col = h.story === "convergence" ? "#c084fc" : it ? tpStC(it.stage) : C.muted, line = tpHlLine(h);
+      const pid = h.story === "convergence" ? ((PAIRS.find(p => (h.entities || []).includes(p.a.id) && (h.entities || []).includes(p.b.id)) || {}).id || "") : "";
+      return `<button type="button" class="tp-hlc" style="--sc:${col}" data-hl="${esc(h.id)}" data-ent="${esc(pid ? "" : ent)}" data-pair="${esc(pid)}"${s && s.title ? ` data-tip="${esc(line.replace(/<[^>]+>/g, ""))}"` : ""}><em>${esc(TPSTORY[h.story] ? L4(TPSTORY[h.story]) : String(h.story || ""))}</em><span>${s && s.title ? s.title : line}</span>${s && s.title ? bdg(K("AI 작성", "AI-written", "scritto dall'IA", "rédigé par l'IA"), "ai") : ""}</button>`; }).join(""); };
+
+  /* ---------- the comet field ---------- */
+  const field = $("tp-field"), cv = $("tp-cv"), tip = $("tp-tip"); let ctx = null; try { ctx = cv && cv.getContext ? cv.getContext("2d") : null; } catch (e) { ctx = null; }
+  const RM = (() => { try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } })();
+  const FF = (() => { try { return getComputedStyle(document.body).fontFamily || "sans-serif"; } catch (e) { return "sans-serif"; } })();
+  const DOM = TPM.domain(IT), geo = {}; let W = 900, H = 540, sc = null, pts = [], pmap = {}, labels = [], lblYear = -1, hov = "", alive = true, playing = false, raf = 0, timer = 0, pulseEnd = 0, ro = null;
+  const HLIDS = HL.flatMap(h => h.story === "convergence" ? [] : (h.entities || [])).filter(id => byId[id]);
+  const ZONE = {hot: K("뜨거워지는 중 →", "heating up →", "si scalda →", "ça chauffe →"), cold: K("← 식는 중", "← cooling down", "← si raffredda", "← ça refroidit"), big: K("크고 안정적", "big and stable", "grande e stabile", "grand et stable"), small: K("작지만 움직이는 중", "small but moving", "piccolo ma in movimento", "petit mais en mouvement"),
+    x: K("탄력: 논문 비율의 연간 변화", "momentum: yearly change in share of papers", "slancio: variazione annua della quota di articoli", "élan : variation annuelle de la part d'articles"), y: K("크기: 논문 비율", "size: share of papers", "dimensione: quota di articoli", "taille : part d'articles"), mid: K("뚜렷한 변화 없음", "no clear change", "nessuna variazione netta", "pas de variation nette")};
+  const size = () => { let w = 0; try { w = field.getBoundingClientRect().width || field.clientWidth || 0; } catch (e) {}
+    W = Math.max(300, Math.round(w || 900)); H = W < 600 ? 400 : Math.max(460, Math.min(620, Math.round(W * 0.62)));
+    const dpr = Math.min(2, window.devicePixelRatio || 1); try { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + "px"; if (ctx && ctx.setTransform) ctx.setTransform(dpr, 0, 0, dpr, 0, 0); } catch (e) {}
+    sc = TPM.scales(DOM, W, H, {l: W < 600 ? 40 : 54, r: 14, t: 26, b: 40});
+    IT.forEach(x => { const tr = x.trajectory, n = tr.level.length, X = [], Y = [], R = []; for (let i = 0; i < n; i++) { X.push(sc.x((tr.velocity || [])[i])); Y.push(sc.y(tr.level[i])); R.push(sc.r((tr.papers || [])[i] != null ? tr.papers[i] : x.papers_last_year)); } geo[x.id] = {X, Y, R}; });
+    lblYear = -1; };
+  const layout = () => { const t = Math.min(NY - 1, Math.max(0, tpS.t)), i0 = Math.floor(t), f = t - i0, M = matches(), mset = M.length ? new Set(M.map(x => x.id)) : null; pts = []; pmap = {};
+    for (const x of IT) { if (!tpS.cats[x.category]) continue; const G = geo[x.id]; if (!G) continue; const n = G.X.length, a = Math.min(n - 1, i0), b = Math.min(n - 1, i0 + 1);
+      const on = x.id === tpS.sel || x.id === hov;
+      const mode = on ? "full" : mset ? (mset.has(x.id) ? "full" : "ghost") : tpS.stage ? (x.stage === tpS.stage ? "full" : "ghost") : x.stage === "steady" ? "dim" : "full";
+      const p = {id: x.id, it: x, x: G.X[a] + (G.X[b] - G.X[a]) * f, y: G.Y[a] + (G.Y[b] - G.Y[a]) * f, r: Math.max(1.6, (G.R[a] + (G.R[b] - G.R[a]) * f) * (mode === "dim" || mode === "ghost" ? 0.72 : 1)), mode, t};
+      pts.push(p); pmap[x.id] = p; }
+    const rank = {ghost: 0, dim: 1, full: 2}; pts.sort((p, q) => (rank[p.mode] - rank[q.mode]) || (q.r - p.r)); return M; };
+  const relabel = M => { const cand = [], seen = new Set(), LBL = "600 11px " + FF;
+    const add = (id, must) => { const p = pmap[id]; if (!p || seen.has(id) || (p.mode === "ghost" && !must)) return; seen.add(id); let name = tpRaw(p.it); if (name.length > 30) name = name.slice(0, 29) + "…";
+      let w = 0; try { ctx.font = LBL; w = ctx.measureText(name).width; } catch (e) {} cand.push({id, x: p.x, y: p.y, r: p.r, w: (w || name.length * 6.3) + 6, h: 15, must: !!must, name}); };
+    if (tpS.sel) add(tpS.sel, true); (M || []).slice(0, 8).forEach(x => add(x.id, true)); HLIDS.forEach(id => add(id));
+    const cap_ = W < 600 ? 8 : 18; pts.filter(p => p.mode === "full" && (tpS.stage === "steady" || p.it.stage !== "steady")).sort((p, q) => Math.abs(q.it.velocity_z || 0) - Math.abs(p.it.velocity_z || 0)).slice(0, cap_).forEach(p => add(p.id));
+    if (hov) add(hov, true);                                    // the hovered comet last, so the other labels do not jump while the pointer moves
+    const byC = {}; cand.forEach(c => byC[c.id] = c);
+    labels = TPM.place(cand, W, H).map(l => ({id: l.id, name: byC[l.id].name, dx: l.x - byC[l.id].x, dy: l.y - byC[l.id].y, w: l.w, h: l.h})); };
+  const circle = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, Math.max(0.5, r), 0, Math.PI * 2); };
+  const paint = ts => { if (!ctx || !sc) return; try {
+    const P = sc.P, t = Math.min(NY - 1, Math.max(0, tpS.t)), x0 = P.l, x1 = W - P.r, y0 = P.t, y1 = H - P.b, zx = sc.x(0), zf = Math.min(0.97, Math.max(0.03, (zx - x0) / (x1 - x0)));
+    ctx.clearRect(0, 0, W, H); ctx.globalAlpha = 1; ctx.setLineDash([]);
+    const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, "rgba(56,189,248,0.15)"); g.addColorStop(Math.max(0, zf - 0.03), "rgba(56,189,248,0)"); g.addColorStop(Math.min(1, zf + 0.03), "rgba(255,107,74,0)"); g.addColorStop(1, "rgba(255,107,74,0.16)");
+    ctx.fillStyle = g; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    const bx0 = sc.x(-vmin), bx1 = sc.x(vmin); ctx.fillStyle = "rgba(255,255,255,0.035)"; ctx.fillRect(bx0, y0, bx1 - bx0, y1 - y0);
+    ctx.font = "10.5px " + FF; ctx.textBaseline = "middle"; ctx.lineWidth = 1;
+    // y grid: share of papers (log)
+    ctx.textAlign = "right"; [0.00002, 0.00005, 0.0001, 0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1].filter(l => l >= DOM.y0 && l <= DOM.y1).forEach(l => { const y = sc.y(l);
+      ctx.strokeStyle = "rgba(255,255,255,0.05)"; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke(); ctx.fillStyle = C.dim; ctx.fillText(pf(l, l < 0.001 ? 3 : l < 0.01 ? 2 : 0), x0 - 6, y); });
+    // x grid: yearly growth
+    ctx.textAlign = "center"; let lastX = -99; [-0.9, -0.75, -0.5, -0.25, -0.1, 0, 0.1, 0.25, 0.5, 1, 2, 4, 9].forEach(gr => { const v = Math.log(1 + gr); if (v < DOM.x0 || v > DOM.x1) return; const x = sc.x(v);
+      ctx.strokeStyle = gr === 0 ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.05)"; ctx.setLineDash(gr === 0 ? [4, 4] : []); ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y1); ctx.stroke(); ctx.setLineDash([]);
+      if (x - lastX > 34) { ctx.fillStyle = gr === 0 ? C.muted : C.dim; ctx.fillText(gr === 0 ? "0" : spf(gr, 0), x, y1 + 12); lastX = x; } });
+    ctx.fillStyle = C.dim; ctx.fillText(ZONE.x, (x0 + x1) / 2, H - 9); ctx.save(); ctx.translate(11, (y0 + y1) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(ZONE.y, 0, 0); ctx.restore();
+    // zones (soft labels) and the year watermark
+    ctx.font = "700 " + (W < 600 ? 11 : 13) + "px " + FF; ctx.textBaseline = "top"; ctx.textAlign = "right"; ctx.fillStyle = "rgba(255,138,110,0.55)"; ctx.fillText(ZONE.hot, x1 - 10, y0 + 8);
+    ctx.textAlign = "left"; ctx.fillStyle = "rgba(96,200,250,0.55)"; ctx.fillText(ZONE.cold, x0 + 10, y0 + 8);
+    ctx.font = "600 " + (W < 600 ? 10 : 11.5) + "px " + FF; ctx.fillStyle = "rgba(230,236,255,0.30)"; ctx.textAlign = "center"; ctx.fillText(ZONE.big, zx, y0 + (W < 600 ? 26 : 8));
+    ctx.textBaseline = "bottom"; ctx.textAlign = "right"; ctx.fillText(ZONE.small, x1 - 10, y1 - 8); if (W >= 600) { ctx.textAlign = "center"; ctx.fillStyle = "rgba(230,236,255,0.18)"; ctx.fillText(ZONE.mid, zx, y1 - 8); }
+    ctx.font = "800 " + (W < 600 ? 30 : 46) + "px " + FF; ctx.textAlign = "left"; ctx.fillStyle = "rgba(230,236,255,0.08)"; ctx.fillText(yrShort(Math.round(t)), x0 + 10, y1 - 6);
+    // comets: ghosts and steady dots first, then tails, then heads
+    const full = [];
+    for (const p of pts) { if (p.mode === "full") { full.push(p); continue; } ctx.globalAlpha = p.mode === "ghost" ? 0.1 : 0.34; ctx.fillStyle = p.mode === "ghost" ? tpStC(p.it.stage) : TPST.steady.c; circle(p.x, p.y, p.r); ctx.fill(); }
+    ctx.lineCap = "round";
+    for (const p of full) { const G = geo[p.id], col = tpStC(p.it.stage); if (t <= 0) continue; ctx.strokeStyle = col; let px = G.X[0], py = G.Y[0];
+      const steps = Math.ceil(t * 3 - 1e-9);
+      for (let k = 1; k <= steps; k++) { const u = Math.min(t, k / 3), i = Math.min(G.X.length - 1, Math.floor(u)), j = Math.min(G.X.length - 1, i + 1), f = u - i, x = G.X[i] + (G.X[j] - G.X[i]) * f, y = G.Y[i] + (G.Y[j] - G.Y[i]) * f, age = t - u;
+        ctx.globalAlpha = 0.62 * Math.pow(0.6, age); ctx.lineWidth = Math.max(0.7, p.r * 0.85 * Math.pow(0.68, age)); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke(); px = x; py = y; } }
+    for (const p of full) { const col = tpStC(p.it.stage); ctx.fillStyle = col; ctx.globalAlpha = 0.14; circle(p.x, p.y, p.r * 2.2 + 2); ctx.fill(); ctx.globalAlpha = 0.3; circle(p.x, p.y, p.r * 1.45 + 1); ctx.fill();
+      ctx.globalAlpha = 1; circle(p.x, p.y, p.r); ctx.fill(); ctx.globalAlpha = 0.55; ctx.fillStyle = "#ffffff"; circle(p.x - p.r * 0.28, p.y - p.r * 0.28, p.r * 0.34); ctx.fill(); }
+    // spotlight rings
+    ctx.globalAlpha = 1;
+    [[tpS.sel, "#ffffff", 2], [hov !== tpS.sel ? hov : "", "rgba(255,255,255,0.7)", 1.2]].forEach(([id, col, lw]) => { const p = id && pmap[id]; if (!p) return; ctx.strokeStyle = col; ctx.lineWidth = lw; circle(p.x, p.y, p.r + 5); ctx.stroke(); });
+    if (pulseEnd && ts != null && tpS.sel && pmap[tpS.sel]) { const p = pmap[tpS.sel], ph = ((pulseEnd - ts) % 900) / 900, k = 1 - Math.max(0, Math.min(1, ph)); ctx.globalAlpha = Math.max(0, 0.7 * (1 - k)); ctx.strokeStyle = tpStC(p.it.stage); ctx.lineWidth = 2; circle(p.x, p.y, p.r + 6 + 22 * k); ctx.stroke(); ctx.globalAlpha = 1; }
+    // labels
+    ctx.font = "600 11px " + FF; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineJoin = "round";
+    for (const l of labels) { const p = pmap[l.id]; if (!p) continue; const x = Math.max(2, Math.min(W - l.w - 2, p.x + l.dx)), y = Math.max(2, Math.min(H - l.h - 2, p.y + l.dy));
+      ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(7,11,26,0.9)"; ctx.strokeText(l.name, x + 3, y + l.h / 2); ctx.fillStyle = l.id === tpS.sel ? "#ffffff" : p.it.stage === "steady" ? C.muted : C.text; ctx.fillText(l.name, x + 3, y + l.h / 2); }
+  } catch (e) { /* drawing must never break the page */ } };
+  const redraw = ts => { const M = layout(); const yr = Math.floor(tpS.t + 1e-6); if (!playing || lblYear !== yr || !labels.length) { relabel(M); lblYear = yr; } paint(ts); return M; };
+  const syncTime = () => { const r = $("tp-range"), i = Math.round(tpS.t), now = $("tp-now"); if (r) { r.value = String(Math.round(tpS.t * 100)); r.setAttribute("aria-valuetext", tpPer(YR[i])); }
+    if (now) now.textContent = tpPer(YR[i]) + (i === NY - 1 ? " · " + K("지금", "now", "oggi", "aujourd'hui") : "");
+    document.querySelectorAll("#tp-ticks button").forEach(b => b.classList.toggle("on", Number(b.dataset.y) === i));
+    const pb = $("tp-play"); if (pb) { pb.textContent = playing ? "❚❚" : "▶"; pb.setAttribute("aria-pressed", playing ? "true" : "false"); const l = playing ? K("멈춤", "Pause", "Pausa", "Pause") : K("해마다 움직임 재생", "Play year by year", "Riproduci anno per anno", "Lire année par année"); pb.setAttribute("aria-label", l); pb.title = l; pb.classList.toggle("on", playing); } };
+  const tick = ts => { raf = 0; if (!alive) return; let again = false;
+    if (playing && !RM) { const dt = tick.last ? Math.min(64, ts - tick.last) : 16; tick.last = ts; tpS.t = Math.min(NY - 1, tpS.t + dt / 1500); if (tpS.t >= NY - 1 - 1e-9) { tpS.t = NY - 1; playing = false; } else again = true; syncTime(); }
+    if (pulseEnd && ts < pulseEnd) again = true; else pulseEnd = 0;
+    redraw(ts); if (again) kick(); };
+  const kick = () => { if (!raf && alive) { try { raf = requestAnimationFrame(tick); } catch (e) { raf = 0; } } };
+  const stopPlay = () => { playing = false; tick.last = 0; if (timer) { clearTimeout(timer); timer = 0; } syncTime(); };
+  const play = () => { if (playing) { stopPlay(); redraw(); return; } if (NY < 2) return; if (tpS.t >= NY - 1 - 1e-6) tpS.t = 0; playing = true; tick.last = 0; syncTime(); redraw();
+    if (RM) { const step = () => { timer = 0; if (!playing || !alive) return; tpS.t = Math.min(NY - 1, Math.floor(tpS.t + 1e-6) + 1); if (tpS.t >= NY - 1) playing = false; syncTime(); redraw(); if (playing) timer = setTimeout(step, 1100); }; timer = setTimeout(step, 1100); }   // reduced motion: one still frame per year
+    else kick(); };
+  const spot = () => { if (RM) return; let now = 0; try { now = performance.now(); } catch (e) {} pulseEnd = now + 1800; kick(); };
+
+  /* ---------- trend card ---------- */
+  const spark = x => { const S = ((x.series || {}).smoothed || []).map(v => v == null ? null : Number(v)), n = S.length; if (n < 2) return "";
+    const w = 300, h = 74, pl_ = 4, pr = 6, pt = 8, pb = 14, vals = S.filter(v => v != null), mx = Math.max(...vals, 1e-9), mn = Math.min(...vals, mx), lo = Math.max(0, mn - (mx - mn) * 0.15), X = i => pl_ + (w - pl_ - pr) * i / (n - 1), Y = v => pt + (h - pt - pb) * (1 - ((v == null ? lo : v) - lo) / ((mx - lo) || 1));
+    const inc = QS.length === n && QS[n - 1] && QS[n - 1].complete === false, m = inc ? n - 1 : n, f = v => Math.round(v * 10) / 10, col = tpStC(x.stage);
+    const line = S.slice(0, m).map((v, i) => `${i ? "L" : "M"}${f(X(i))},${f(Y(v))}`).join(""), pk = S.slice(0, m).indexOf(Math.max(...S.slice(0, m).filter(v => v != null)));
+    const q0 = QS[0] ? tpQ(QS[0].q) : "", q1 = QS[m - 1] ? tpQ(QS[m - 1].q) : "", qi = inc && QS[n - 1] ? tpQ(QS[n - 1].q) : "";
+    const al = K(`분기별 논문 비율: ${q0} ${tpPc(S[0])}에서 ${q1} ${tpPc(S[m - 1])}${inc ? `; ${qi}는 미완성(점선)` : ""}`, `Share of papers per quarter: ${tpPc(S[0])} in ${q0} to ${tpPc(S[m - 1])} in ${q1}${inc ? `; ${qi} is incomplete (dashed)` : ""}`, `Quota di articoli per trimestre: ${tpPc(S[0])} nel ${q0}, ${tpPc(S[m - 1])} nel ${q1}${inc ? `; ${qi} è incompleto (tratteggiato)` : ""}`, `Part d'articles par trimestre : ${tpPc(S[0])} en ${q0}, ${tpPc(S[m - 1])} en ${q1}${inc ? ` ; ${qi} est incomplet (pointillé)` : ""}`);
+    return `<figure class="tp-spark"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(al)}" preserveAspectRatio="none"><path d="${line}L${f(X(m - 1))},${h - pb}L${f(X(0))},${h - pb}Z" fill="${col}" opacity=".13"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      ${inc ? `<path class="tp-inc" d="M${f(X(n - 2))},${f(Y(S[n - 2]))}L${f(X(n - 1))},${f(Y(S[n - 1]))}" fill="none" stroke="${col}" stroke-width="2" stroke-dasharray="3 3" opacity=".75" vector-effect="non-scaling-stroke"/><circle cx="${f(X(n - 1))}" cy="${f(Y(S[n - 1]))}" r="2.6" fill="none" stroke="${col}" stroke-width="1.2"/>` : ""}
+      ${pk >= 0 ? `<circle cx="${f(X(pk))}" cy="${f(Y(S[pk]))}" r="2.8" fill="#fff"/>` : ""}<circle cx="${f(X(m - 1))}" cy="${f(Y(S[m - 1]))}" r="3" fill="${col}"/></svg>
+      <figcaption><span>${esc(q0)} · ${tpPc(S[0])}</span><span>${K("○ 최고", "○ peak", "○ picco", "○ pic")} ${pk >= 0 ? tpPc(S[pk]) : ""}</span><span>${esc(q1)} · ${tpPc(S[m - 1])}</span></figcaption>
+      ${inc ? `<p class="tp-incn">${K(`점선 = ${qi}, 아직 끝나지 않은 분기(계산에 쓰지 않음)`, `Dashed = ${qi}, a quarter that is not finished yet (never used in a statistic)`, `Tratteggio = ${qi}, un trimestre non ancora concluso (mai usato nei calcoli)`, `Pointillé = ${qi}, un trimestre pas encore terminé (jamais utilisé dans un calcul)`)}</p>` : ""}</figure>`; };
+  const flagRow = (x, fl) => { const F = TPFLAG[fl], def = tpTx((TD.flags || {})[fl]), name = F ? L4(F.n) : esc(lang === "ko" ? fl : xlate(cap(fl.replace(/_/g, " ")))), txt = F && !pro ? L4(F.s) : (def || (F ? L4(F.s) : ""));
+    return `<li><span class="bdg warn">⚑ ${name}</span><span>${esc(txt)}${pro && fl === "higher_rank_name" && x.rank ? ` (${esc(x.rank)})` : ""}</span></li>`; };
+  const xrev = x => { const R = x.excluding_reviews; if (!R || R.velocity == null) return ""; const ga = x.growth_percent, gb = (Math.exp(R.velocity) - 1) * 100, mx = Math.max(Math.abs(ga || 0), Math.abs(gb), 1), bar = (g, c) => `<span class="tp-xb"><i style="width:${Math.round(100 * Math.abs(g || 0) / mx)}%;background:${g < 0 ? C.sky : c}"></i></span>`;
+    const same = Math.sign(ga || 0) === Math.sign(gb) && Math.abs(gb) >= Math.abs(ga || 0) * 0.5, s1 = R.review_share_last_year, s0 = R.review_share_year_before;
+    return `<div class="tp-xr"><h4>${K("리뷰를 빼고 보면", "With and without review articles", "Con e senza le rassegne", "Avec et sans les articles de synthèse")}</h4>
+      <div class="tp-xrow"><span>${K("전체 논문", "All papers", "Tutti gli articoli", "Tous les articles")}</span>${bar(ga, tpStC(x.stage))}<b>${tpG(ga)}</b></div>
+      <div class="tp-xrow"><span>${K("리뷰 제외", "Without reviews", "Senza rassegne", "Sans les revues")}</span>${bar(gb, C.teal)}<b>${tpG(gb)}</b></div>
+      <p>${same ? K(e10 ? "새 연구만 봐도 비슷하게 움직여요." : "리뷰·메타분석을 뺀 논문에서도 같은 방향입니다.", e10 ? "New studies alone move in much the same way." : "The same direction holds among papers that are not reviews or meta-analyses.", e10 ? "Anche i soli nuovi studi si muovono in modo simile." : "La stessa direzione vale tra gli articoli che non sono rassegne o meta-analisi.", e10 ? "Les nouvelles études seules évoluent à peu près de la même façon." : "Le même sens vaut parmi les articles qui ne sont ni des revues ni des méta-analyses.")
+        : K(e10 ? "새 연구만 보면 변화가 훨씬 작아요. 리뷰가 많이 끌어올린 거예요." : "리뷰·메타분석을 빼면 변화가 절반에 못 미칩니다.", e10 ? "New studies alone change much less: reviews did most of the lifting." : "Without reviews and meta-analyses the change is less than half as strong.", e10 ? "I soli nuovi studi cambiano molto meno: il grosso lo fanno le rassegne." : "Senza rassegne e meta-analisi la variazione è meno della metà.", e10 ? "Les nouvelles études seules changent beaucoup moins : ce sont surtout les revues qui tirent." : "Sans les revues et méta-analyses, la variation est plus de deux fois plus faible.")}
+        ${s1 != null ? K(` 지난 1년 이 주제 논문의 ${pf(s1, 0)}가 리뷰였습니다${s0 != null ? ` (그 전 해 ${pf(s0, 0)})` : ""}.`, ` Reviews were ${pf(s1, 0)} of this topic's papers last year${s0 != null ? ` (${pf(s0, 0)} the year before)` : ""}.`, ` Le rassegne erano ${itP(pf(s1, 0))} degli articoli sul tema nell'ultimo anno${s0 != null ? ` (${itP(pf(s0, 0))} l'anno prima)` : ""}.`, ` Les revues représentaient ${pf(s1, 0)} des articles du sujet l'an dernier${s0 != null ? ` (${pf(s0, 0)} l'année d'avant)` : ""}.`) : ""}</p></div>`; };
+  const card = () => { const box = $("tp-card"); if (!box) return; const x = byId[tpS.sel];
+    if (!x) { const L = inCats().filter(q => !artefact(q) && q.confidence !== "low"), up = L.filter(q => RISE.includes(q.stage)).sort((a, b) => (b.velocity_z || 0) - (a.velocity_z || 0)).slice(0, 5), dn = L.filter(q => FALL.includes(q.stage)).sort((a, b) => (a.velocity_z || 0) - (b.velocity_z || 0)).slice(0, 5);
+      const li = q => `<li><button type="button" class="tp-qk" data-id="${esc(q.id)}" style="--sc:${tpStC(q.stage)}"><i aria-hidden="true"></i><span>${tpNm(q)}</span><b>${tpG(q.growth_percent)}</b></button></li>`;
+      box.innerHTML = `<p class="tp-empty">${K(e10 ? "혜성을 누르면 여기에 그 주제의 이야기가 나와요." : "혜성을 누르면 이곳에 추세 카드가 열립니다.", e10 ? "Click a comet and its story shows up here." : "Click a comet to open its trend card here.", e10 ? "Clicca una cometa e qui compare la sua storia." : "Clicca una cometa per aprire qui la sua scheda.", e10 ? "Clique sur une comète et son histoire s'affiche ici." : "Cliquez sur une comète pour ouvrir sa fiche ici.")}</p>
+        ${up.length ? `<h4>${K("가장 뚜렷하게 뜨는 주제", "Clearest risers", "Aumenti più netti", "Hausses les plus nettes")}</h4><ul class="tp-ql">${up.map(li).join("")}</ul>` : ""}${dn.length ? `<h4>${K("가장 뚜렷하게 식는 주제", "Clearest fallers", "Cali più netti", "Baisses les plus nettes")}</h4><ul class="tp-ql">${dn.map(li).join("")}</ul>` : ""}
+        ${e10 ? "" : `<p class="hint">${K("단계가 뚜렷하고 주의 표시(이름 변경·선정 편향)가 없는 주제를 z 값 순으로 골랐습니다.", "Picked by z among topics with a clear stage and no artefact flag (renamed groups, selected on growth).", "Scelti in base a z tra i temi con una fase netta e senza avvertenze di artefatto (gruppi rinominati, selezione sulla crescita).", "Choisis selon z parmi les sujets à l'étape nette et sans avertissement d'artefact (groupes renommés, sélection sur la croissance).")}</p>`}`; return; }
+    const col = tpStC(x.stage), rule = tpTx((TD.stage_rules || {})[x.stage]), P = x.provenance || {}, vp = x.velocity_prev, pk = x.peak || {};
+    const paceTx = vp == null ? "" : K(`1년 전에는 연 ${tpGv(vp)}였어요 → 지금은 연 ${tpG(x.growth_percent)}`, `a year ago ${tpGv(vp)} a year → now ${tpG(x.growth_percent)}`, `un anno fa ${tpGv(vp)} l'anno → ora ${tpG(x.growth_percent)}`, `il y a un an ${tpGv(vp)} par an → aujourd'hui ${tpG(x.growth_percent)}`);
+    const accW = x.acceleration == null ? "—" : x.acceleration >= tpThr("acceleration_min", 0.1) ? K("빨라짐", "speeding up", "accelera", "accélère") : x.acceleration <= -tpThr("acceleration_min", 0.1) ? K("느려짐", "slowing down", "rallenta", "ralentit") : K("비슷한 속도", "same pace", "stesso ritmo", "même rythme");
+    const fl = (x.flags || []);
+    box.innerHTML = `<header><i class="tp-dot" style="background:${col}" aria-hidden="true"></i><h3>${tpNm(x)}</h3><button type="button" class="tp-x" aria-label="${esc(K("카드 닫기", "Close the card", "Chiudi la scheda", "Fermer la fiche"))}">×</button></header>
+      <div class="tp-tags"><span class="chip">${tpCatN(x.category)}</span><span class="bdg" style="color:${col};border-color:${col}88" data-tip="${esc(rule)}">${esc(tpStN(x.stage))}</span>${tpConfB(x.confidence)}</div>
+      <p class="tp-rule"><b style="color:${col}">${esc(cap(stageLine(x)))}.</b> ${rule ? `<span>${K("규칙", "Rule", "Regola", "Règle")}: ${esc(rule)}.</span>` : ""}</p>
+      <div class="tp-nums"><div><b>${tpPc(x.level)}</b><span>${K("지금 논문 비율", "of papers now", "degli articoli ora", "des articles aujourd'hui")}</span></div>
+        <div><b style="color:${(x.growth_percent || 0) < 0 ? C.sky : col}">${tpG(x.growth_percent)}</b><span>${K("연 성장", "growth a year", "crescita annua", "croissance par an")}</span></div>
+        <div><b>${esc(accW)}</b><span>${pro && x.acceleration != null ? K("가속 ", "acceleration ", "accelerazione ", "accélération ") + (x.acceleration > 0 ? "+" : "") + s2(x.acceleration) : K("속도 변화", "change of pace", "cambio di passo", "changement de rythme")}</span></div></div>
+      ${paceTx ? `<p class="tp-pace">${paceTx}</p>` : ""}
+      ${spark(x)}
+      ${pro ? `<p class="tp-pro">v ${s2(x.velocity)} (z ${n1(x.velocity_z)}) · a ${x.acceleration == null ? "—" : s2(x.acceleration)} (z ${x.acceleration_z == null ? "—" : n1(x.acceleration_z)}) · burst z ${x.burst_z == null ? "—" : n1(x.burst_z)} / ${x.burst_z_detrended == null ? "—" : n1(x.burst_z_detrended)} · ${K("변동성", "volatility", "volatilità", "volatilité")} ${x.volatility == null ? "—" : s2(x.volatility)} · ${K("수준 백분위", "level percentile", "percentile del livello", "centile du niveau")} ${x.level_percentile == null ? "—" : pf(x.level_percentile, 0)}${pk.period ? ` · ${K("최고", "peak", "picco", "pic")} ${tpPc(pk.level)} (${esc(tpPerS(pk.period))})` : ""}</p>` : ""}
+      ${fl.length ? `<ul class="tp-flags">${fl.map(f => flagRow(x, f)).join("")}</ul>` : ""}
+      ${xrev(x)}
+      ${(P.example_pmids || []).length ? `<h4>${K("예시 논문", "Example papers", "Articoli d'esempio", "Articles exemples")}</h4>${tpPapers(P.example_pmids, 3)}` : ""}
+      ${P.query ? `<details class="tp-q"><summary>${K("이 주제를 어떻게 찾았나", "How this topic is matched", "Come viene riconosciuto questo tema", "Comment ce sujet est repéré")}</summary><code>${esc(P.query)}</code></details>` : ""}
+      <p class="tp-prov">${provChip("trend_dynamics")}<span>${K(`논문 ${fmt(P.papers != null ? P.papers : x.papers)}편 (6년) · 최근 2년 ${fmt(P.papers_last_2_years)}편 · 최근 1년 ${fmt(x.papers_last_year)}편 · 분기별 논문 비율 기준`, `${fmt(P.papers != null ? P.papers : x.papers)} papers in six years · ${fmt(P.papers_last_2_years)} in the last 2 years · ${fmt(x.papers_last_year)} in the last year · basis: share of corpus papers per quarter`, `${fmt(P.papers != null ? P.papers : x.papers)} articoli in sei anni · ${fmt(P.papers_last_2_years)} negli ultimi 2 anni · ${fmt(x.papers_last_year)} nell'ultimo anno · base: quota trimestrale degli articoli del corpus`, `${fmt(P.papers != null ? P.papers : x.papers)} articles en six ans · ${fmt(P.papers_last_2_years)} sur les 2 dernières années · ${fmt(x.papers_last_year)} sur la dernière année · base : part trimestrielle des articles du corpus`)}</span></p>
+      ${(d => d ? `<p class="tp-act">${d}</p>` : "")(discussBtn({title: tpNm(x), line: `${esc(tpStN(x.stage))} · ${K(`지금 논문의 ${tpPc(x.level)}`, `${tpPc(x.level)} of papers now`, `${tpPc(x.level)} degli articoli ora`, `${tpPc(x.level)} des articles aujourd'hui`)} · ${K(`연 성장 ${tpG(x.growth_percent)}`, `${tpG(x.growth_percent)} growth a year`, `crescita annua ${tpG(x.growth_percent)}`, `croissance par an ${tpG(x.growth_percent)}`)} · ${K(`최근 1년 논문 ${fmt(x.papers_last_year)}편`, `${fmt(x.papers_last_year)} papers in the last year`, `${fmt(x.papers_last_year)} articoli nell'ultimo anno`, `${fmt(x.papers_last_year)} articles sur la dernière année`)}`, tab: "pulse", section: "trend_dynamics", keys: {id: x.id}}))}`; };
+  const catChips = () => { $("tp-cats").innerHTML = CATS.map(c => { const n = IT.filter(x => x.category === c).length, b = biased(c);
+      return `<button type="button" data-c="${esc(c)}" class="${tpS.cats[c] ? "on" : ""}" aria-pressed="${!!tpS.cats[c]}" style="--sc:${tpCatC(c)}"${b ? ` data-tip="${esc(tpTx((TD.flags || {}).selected_on_growth) || L4(TPFLAG.selected_on_growth.s))}"` : ""}>${tpCatN(c)} <small>${fmt(n)}</small>${b ? " ⚑" : ""}</button>`; }).join("");
+    const dl = $("tp-names"); if (dl) dl.innerHTML = inCats().slice().sort((a, b) => (b.papers_last_year || 0) - (a.papers_last_year || 0)).map(x => `<option value="${esc(tpRaw(x))}"></option>`).join(""); };
+  const refresh = () => { const M = redraw(), L = pts.filter(p => p.mode !== "ghost").map(p => p.it), ok = L.filter(x => !artefact(x) && x.confidence !== "low" && x.velocity_z != null);
+    const hot = ok.filter(x => (x.velocity_z || 0) > 0 && RISE.includes(x.stage)).sort((a, b) => b.velocity_z - a.velocity_z)[0], cold = ok.filter(x => (x.velocity_z || 0) < 0 && FALL.includes(x.stage)).sort((a, b) => a.velocity_z - b.velocity_z)[0];
+    rbKey("rb-tpc", "i_tp_comet", {n: L.length, hot, cold});
+    const qs = $("tp-qs"); if (qs) qs.textContent = !tpS.q ? "" : M.length ? K(`${fmt(M.length)}개 찾음`, `${fmt(M.length)} ${pl(M.length, "match", "matches")}`, `${fmt(M.length)} ${pl(M.length, "risultato", "risultati")}`, `${fmt(M.length)} ${pl(M.length, "résultat", "résultats")}`) : K("켜 둔 범주에 그런 주제가 없습니다", "No topic with that name in the categories switched on", "Nessun tema con quel nome nelle categorie attive", "Aucun sujet de ce nom dans les catégories activées");
+    return M; };
+  const select = (id, scroll) => { tpS.sel = id && byId[id] ? id : ""; if (tpS.sel && !tpS.cats[byId[id].category]) { tpS.cats[byId[id].category] = true; catChips(); pills(); }
+    if (tpS.sel && tpS.stage && byId[id].stage !== tpS.stage) { tpS.stage = ""; pills(); }
+    card(); refresh(); if (tpS.sel) spot(); if (scroll) { const h = $("tp-hero"); if (h && h.scrollIntoView) try { h.scrollIntoView({block: "start"}); } catch (e) {} } };
+  const showTip = (p, mx, my) => { if (!p) { tip.hidden = true; return; } const x = p.it, yi = Math.round(tpS.t), tr = x.trajectory, past = yi < NY - 1;
+    tip.innerHTML = `<b>${tpNm(x)}</b><span>${past ? `${esc(yrShort(yi))}: ${K(`논문의 ${tpPc(tr.level[yi])}`, `${tpPc(tr.level[yi])} of papers`, `${tpPc(tr.level[yi])} degli articoli`, `${tpPc(tr.level[yi])} des articles`)} · ${K(`연 ${tpGv((tr.velocity || [])[yi])}`, `${tpGv((tr.velocity || [])[yi])} a year`, `${tpGv((tr.velocity || [])[yi])} l'anno`, `${tpGv((tr.velocity || [])[yi])} par an`)}` : esc(state(x))}</span>${e10 || past ? `<small>${past ? K("오늘의 단계: ", "stage today: ", "fase di oggi: ", "étape actuelle : ") + esc(tpStN(x.stage)) : esc(cap(stageLine(x)))}</small>` : ""}`;
+    tip.hidden = false; tip.style.left = Math.max(4, Math.min(W - 230, mx + 14)) + "px"; tip.style.top = Math.max(4, Math.min(H - 70, my + 12)) + "px"; };
+  const pos = e => { let r = {left: 0, top: 0}; try { r = cv.getBoundingClientRect(); } catch (er) {} return [e.clientX - r.left, e.clientY - r.top]; };
+  if (cv) { cv.addEventListener("mousemove", e => { const [mx, my] = pos(e), p = TPM.hit(pts, mx, my), id = p ? p.id : ""; cv.style.cursor = p ? "pointer" : "default"; showTip(p, mx, my); if (id !== hov) { hov = id; redraw(); } });
+    cv.addEventListener("mouseleave", () => { tip.hidden = true; if (hov) { hov = ""; redraw(); } });
+    cv.addEventListener("click", e => { const [mx, my] = pos(e), p = TPM.hit(pts, mx, my); if (p) select(p.id); }); }
+  $("tp-pills").onclick = e => { const b = e.target.closest("button"); if (!b) return; tpS.stage = tpS.stage === b.dataset.st ? "" : b.dataset.st; pills(); card(); refresh(); };
+  $("tp-cats").onclick = e => { const b = e.target.closest("button"); if (!b) return; const c = b.dataset.c; tpS.cats[c] = !tpS.cats[c]; if (!CATS.some(k => tpS.cats[k])) tpS.cats[c] = true;
+    if (tpS.stage && !inCats().some(x => x.stage === tpS.stage)) tpS.stage = ""; catChips(); pills(); card(); refresh(); };
+  const onQ = commit => { tpS.q = $("tp-q").value || ""; const M = refresh(), q = qn(tpS.q); if (!q) return; const exact = M.find(x => names(x).includes(q)); if (exact || M.length === 1 || (commit && M.length)) select((exact || M[0]).id); };
+  $("tp-q").addEventListener("input", () => onQ(false)); $("tp-q").addEventListener("change", () => onQ(true));
+  $("tp-q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); onQ(true); } else if (e.key === "Escape") { $("tp-q").value = ""; onQ(false); } });
+  $("tp-card").onclick = e => { if (e.target.closest(".tp-x")) { select(""); return; } const b = e.target.closest(".tp-qk"); if (b) select(b.dataset.id); };
+  $("tp-play").onclick = play;
+  $("tp-range").addEventListener("input", () => { if (playing) stopPlay(); tpS.t = Math.min(NY - 1, Math.max(0, Number($("tp-range").value) / 100)); syncTime(); redraw(); });
+  $("tp-ticks").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (playing) stopPlay(); tpS.t = Math.min(NY - 1, Math.max(0, Number(b.dataset.y))); syncTime(); redraw(); };
+  if ($("tp-hl")) $("tp-hl").onclick = e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.pair) openPair(b.dataset.pair, true); else if (b.dataset.ent) { if (playing) stopPlay(); tpS.t = NY - 1; tpS.q = ""; $("tp-q").value = ""; syncTime(); select(b.dataset.ent, true); } };
+
+  /* ---------- currents: the field's make-up as a stream ---------- */
+  const r1 = v => Math.round(v * 10) / 10;
+  const src = extra => `<p class="tp-src">${provChip("trend_dynamics")}${extra ? `<span>${extra}</span>` : ""}</p>`;
+  const stream = () => { const host = $("tp-stream"); if (!host) return; const g = GR.find(q => q.id === tpS.grp) || GR[0]; if (!g) { host.innerHTML = ""; return; }
+    const S = g.series.filter(s => s && s.id != null && Array.isArray(s.smoothed) && s.smoothed.length), QL = FS.quarters || [], YL = FS.years || [];
+    const G = TPGRP[g.id] ? L4(TPGRP[g.id]) : (lang === "ko" ? g.id : xlate(cap(String(g.id).replace(/_/g, " "))));
+    const name = s => g.id === "categories" && TPCAT[s.id] ? L4(TPCAT[s.id][0]) : lang === "ko" ? String(s.label || s.label_en || s.id) : nm(cap(String(s.label_en || s.label || s.id)));
+    const colOf = {}; S.forEach((s, i) => colOf[s.id] = TPPAL[i % TPPAL.length]); const byS = {}; S.forEach(s => byS[s.id] = s);
+    if (!byS[tpS.cur]) tpS.cur = "";
+    const w = 920, h = 300, P = {l: 8, r: 8, t: 10, b: 26}, LY = TPM.stream(S.map(s => ({id: s.id, v: s.smoothed})), w, h, P), n = LY.xs.length;
+    const a0 = s => s.share_first != null ? s.share_first : (s.by_year || [])[0], b0 = s => s.share_last != null ? s.share_last : (s.by_year || []).slice(-1)[0];
+    const ribbons = LY.layers.map(L => { const s = byS[L.id]; let bi = 0, bt = 0; for (let q = 0; q < n; q++) { const th = L.bot[q] - L.top[q]; if (th > bt) { bt = th; bi = q; } }
+      const anchor = bi < 2 ? "start" : bi > n - 3 ? "end" : "middle", lx = LY.xs[bi] + (anchor === "start" ? 6 : anchor === "end" ? -6 : 0), nmS = name(s), fits = bt >= 14 && nmS.length * 6.2 < w * 0.5;
+      return `<g class="tp-rib${tpS.cur === L.id ? " on" : ""}" data-s="${esc(L.id)}" tabindex="0" role="button" aria-label="${esc(nmS + ": " + tpPc(a0(s)) + " → " + tpPc(b0(s)))}"><path d="${TPM.area(LY.xs, L.top, L.bot)}" fill="${colOf[L.id]}"/>${fits ? `<text x="${r1(lx)}" y="${r1((L.top[bi] + L.bot[bi]) / 2)}" text-anchor="${anchor}" dominant-baseline="central">${esc(nmS)}</text>` : ""}<title>${esc(nmS + ": " + tpPc(a0(s)) + " → " + tpPc(b0(s)))}</title></g>`; }).join("");
+    const ticks = LY.xs.map((x, i) => i % 4 === 0 || i === n - 1 ? `<g class="tp-xt"><line x1="${r1(x)}" x2="${r1(x)}" y1="${P.t}" y2="${h - P.b}"/>${i % 4 === 0 && (n - 1 - i >= 3 || i === n - 1) || i === n - 1 ? `<text x="${r1(x)}" y="${h - 8}" text-anchor="${i === 0 ? "start" : i === n - 1 ? "end" : "middle"}">${esc(tpQ(QL[i] || ""))}</text>` : ""}</g>` : "").join("");
+    const dir = id => (g.gained || []).includes(id) ? "up" : (g.lost || []).includes(id) ? "down" : "";
+    const legend = S.map(s => `<button type="button" class="tp-lg${tpS.cur === s.id ? " on" : ""}" data-s="${esc(s.id)}" style="--sc:${colOf[s.id]}"><i aria-hidden="true"></i><span>${esc(name(s))}</span><small>${tpPc(a0(s))} → ${tpPc(b0(s))}${dir(s.id) === "up" ? " ▲" : dir(s.id) === "down" ? " ▼" : ""}</small></button>`).join("");
+    const pts_ = v => (v > 0 ? "+" : "") + n1(v) + " " + K("포인트", "pts", "punti", "pts");
+    const call = (s, cls) => `<div class="tp-call ${cls}" style="--sc:${colOf[s.id]}"><b>${esc(name(s))}</b><span>${tpPc(a0(s))} → ${tpPc(b0(s))}</span><small>${s.change_points != null ? pts_(s.change_points) : ""}${s.ratio != null ? " · " + tpX(s.ratio) : ""}${pro && s.z != null ? " · z " + n1(s.z) : ""}</small></div>`;
+    const UPS = (g.gained || []).map(id => byS[id]).filter(Boolean).sort((a, b) => (b.change_points || 0) - (a.change_points || 0)), DNS = (g.lost || []).map(id => byS[id]).filter(Boolean).sort((a, b) => (a.change_points || 0) - (b.change_points || 0));
+    const none = K("기준을 넘는 변화 없음", "nothing beyond the thresholds", "nulla oltre le soglie", "rien au-delà des seuils");
+    const y0 = YL.length ? tpPerS(YL[0]) : "", y1 = YL.length ? tpPerS(YL[YL.length - 1]) : "";
+    const basis = /^share of corpus papers/.test(g.basis || "") ? K("전체 논문 중 비율(한 논문이 여러 항목에 들 수 있음)", "share of all corpus papers (a paper can count in several)", "quota di tutti gli articoli del corpus (un articolo può contare in più voci)", "part de tous les articles du corpus (un article peut compter dans plusieurs)")
+      : /^share of the papers whose/.test(g.basis || "") ? K("초록에서 이 특성을 읽을 수 있었던 논문 중 비율", "share of the papers whose abstract states this feature", "quota degli articoli il cui abstract indica questa caratteristica", "part des articles dont le résumé indique cette caractéristique") : esc(tpTx(g.basis || ""));
+    const cur = byS[tpS.cur], flow = !RM && stream.shown !== g.id; stream.shown = g.id;             // the ribbons flow in once per group, not on every click
+    host.innerHTML = `<div class="tp-streamw"><svg class="tp-stream${flow ? "" : " still"}" viewBox="0 0 ${w} ${h}" role="group" aria-label="${esc(G)}">${ticks}<g class="tp-ribs${cur ? " sel" : ""}">${ribbons}</g></svg></div>
+      <p class="tp-curd" id="tp-curd" aria-live="polite">${cur ? `<b style="color:${colOf[cur.id]}">${esc(name(cur))}</b> ${tpPc(a0(cur))} → ${tpPc(b0(cur))}${cur.change_points != null ? " (" + pts_(cur.change_points) + (cur.ratio != null ? ", " + tpX(cur.ratio) : "") + ")" : ""}${cur.papers != null ? " · " + nP(cur.papers) : ""}${cur.peak_period ? " · " + K("최고", "peak", "picco", "pic") + " " + esc(tpPerS(cur.peak_period)) : ""}` : K("띠나 이름을 누르면 첫 해와 마지막 해의 비율이 나옵니다.", "Click a band or a name for its first-year and last-year share.", "Clicca una fascia o un nome per la quota del primo e dell'ultimo anno.", "Cliquez sur une bande ou un nom pour sa part la première et la dernière année.")}</p>
+      <div class="tp-lgs" id="tp-lgs">${legend}</div>
+      <div class="tp-calls"><div class="tp-callc up"><h4>▲ ${K("늘어남", "Gained", "In crescita", "En hausse")}</h4>${UPS.map(s => call(s, "up")).join("") || `<p class="hint">${none}</p>`}</div>
+        <div class="tp-callc down"><h4>▼ ${K("줄어듦", "Lost", "In calo", "En baisse")}</h4>${DNS.map(s => call(s, "down")).join("") || `<p class="hint">${none}</p>`}</div></div>
+      ${src(`${basis}${g.denominator_last_year != null ? " · " + K(`최근 1년 분모 ${fmt(g.denominator_last_year)}편`, `denominator in the last year: ${fmt(g.denominator_last_year)} papers`, `denominatore nell'ultimo anno: ${fmt(g.denominator_last_year)} articoli`, `dénominateur sur la dernière année : ${fmt(g.denominator_last_year)} articles`) : ""}${y0 ? " · " + esc(y0) + " → " + esc(y1) : ""}`)}`;
+    const U = UPS[0], D = DNS[0], kk = s => s ? {N: name(s), a: a0(s), b: b0(s), p: s.change_points} : null;
+    rbKey("rb-tpf", "i_tp_cur", {G, up: kk(U), dn: kk(D), y0, y1}); };
+  if ($("tp-grp")) $("tp-grp").onclick = e => { const b = e.target.closest("button"); if (!b) return; tpS.grp = b.dataset.g; tpS.cur = ""; document.querySelectorAll("#tp-grp button").forEach(y => y.classList.toggle("on", y === b)); stream(); };
+  if ($("tp-stream")) { const pick = e => { const b = e.target.closest("[data-s]"); if (!b) return; tpS.cur = tpS.cur === b.dataset.s ? "" : b.dataset.s; stream(); };
+    $("tp-stream").addEventListener("click", pick); $("tp-stream").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".tp-rib")) { e.preventDefault(); pick(e); } }); }
+
+  /* ---------- merging & drifting: braided strands ---------- */
+  const pairCard = p => { const S = p.series || {}, LF = Array.isArray(S.lift) ? S.lift : [], CO = Array.isArray(S.co_papers) ? S.co_papers : [], n = LF.length, conv = p.dir === "conv", on = tpS.pair === p.id;
+    const w = 520, h = 140, x0 = 38, x1 = w - 38, B = TPM.braid(LF, x0, x1, 46, 30), ca = tpCatC(p.a.category), cb = tpCatC(p.b.category) === ca ? "#e6ecff" : tpCatC(p.b.category), path = A => A.map((q, k) => (k ? "L" : "M") + r1(q[0]) + "," + r1(q[1])).join("");
+    const cols = LF.map((v, k) => { const x = n > 1 ? x0 + (x1 - x0) * k / (n - 1) : (x0 + x1) / 2, y = YR[YR.length - n + k], yl = !y ? "" : k === 0 || k === n - 1 ? tpQ(y.to_q) : String(y.to_q || "").slice(0, 4);
+      return `<g class="tp-by"><line x1="${r1(x)}" x2="${r1(x)}" y1="10" y2="84"/><text x="${r1(x)}" y="100" class="l">${v == null ? "—" : tpX(v)}</text><text x="${r1(x)}" y="114" class="c">${CO[k] == null ? "" : fmt(CO[k])}</text><text x="${r1(x)}" y="132" class="y">${esc(yl)}</text></g>`; }).join("");
+    const lb = s2(p.lift_base), lr = s2(p.lift_recent), cbs = fmt(p.co_papers_base), crs = fmt(p.co_papers_recent), per = CV.periods || {}, P = p.provenance || {};
+    const tail = conv ? K(e10 ? "점점 가까워지고 있어요." : "가까워지는 중입니다.", "They are growing closer.", "Si stanno avvicinando.", "Ils se rapprochent.") : K(e10 ? "점점 멀어지고 있어요." : "멀어지는 중입니다.", "They are drifting apart.", "Si stanno allontanando.", "Ils s'éloignent.");
+    const line = e10 ? K(`예전에는 우연보다 ${lb}배 자주 함께 나왔고, 지금은 ${lr}배예요. ${tail}`, `Before, they turned up together ${lb} times as often as by chance; now ${lr} times. ${tail}`, `Prima comparivano insieme ${lb} volte più spesso del caso; ora ${lr} volte. ${tail}`, `Avant, ils apparaissaient ensemble ${lb} fois plus souvent que par hasard ; aujourd'hui ${lr} fois. ${tail}`)
+      : K(`함께 언급되는 정도(lift) ×${lb} → ×${lr} · 공동 논문 ${cbs} → ${crs}편${per.base ? ` (${tpPerS(per.base)} 대 ${tpPerS(per.recent)})` : ""}. ${tail}`, `Co-mention lift ×${lb} → ×${lr} · joint papers ${cbs} → ${crs}${per.base ? ` (${tpPerS(per.base)} vs ${tpPerS(per.recent)})` : ""}. ${tail}`, `Lift di co-menzione ×${lb} → ×${lr} · articoli in comune ${cbs} → ${crs}${per.base ? ` (${tpPerS(per.base)} contro ${tpPerS(per.recent)})` : ""}. ${tail}`, `Lift de co-mention ×${lb} → ×${lr} · articles communs ${cbs} → ${crs}${per.base ? ` (${tpPerS(per.base)} contre ${tpPerS(per.recent)})` : ""}. ${tail}`);
+    const stat = pro ? `<p class="tp-pro">${K("lift 비", "lift ratio", "rapporto di lift", "rapport de lift")} ${tpX(p.lift_ratio)}${p.lift_ratio_low != null ? ` [${s2(p.lift_ratio_low)}–${s2(p.lift_ratio_high)}]` : ""} · z ${p.z == null ? "—" : n1(p.z)} · q ${p.q == null ? "—" : Number(p.q).toLocaleString(LOC(), {maximumFractionDigits: 3})}</p>` : "";
+    const ex = (P.example_pmids || []).filter(e => e && e.pmid);
+    return `<article class="tp-pair ${p.dir}${on ? " on hl" : ""}" data-pair="${esc(p.id)}" style="--ca:${ca};--cb:${cb}">
+      <button type="button" class="tp-ph" aria-expanded="${on}"><span class="tp-pn"><b style="color:${ca}">${tpNm(p.a)}</b><i>+</i><b style="color:${cb}">${tpNm(p.b)}</b></span><span>${bdg(conv ? K("합류", "merging", "convergono", "convergent") : K("분리", "drifting", "si allontanano", "s'éloignent"), conv ? "ok" : "info")}${tpConfB(p.confidence)}</span></button>
+      <svg class="tp-braid${RM || pairs.shown ? " still" : ""}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(`${tpRaw(p.a)} + ${tpRaw(p.b)}: lift ×${lb} → ×${lr}`)}">${cols}<path class="sa" d="${path(B.a)}" pathLength="1"/><path class="sb" d="${path(B.b)}" pathLength="1"/></svg>
+      <p class="tp-bk">${K("위 줄 × = 우연 대비 배수 · 아래 줄 = 둘을 함께 다룬 논문 수", "top row × = times the chance level · bottom row = papers covering both", "riga sopra × = volte rispetto al caso · riga sotto = articoli che trattano entrambi", "ligne du haut × = fois le niveau du hasard · ligne du bas = articles traitant des deux")}</p>
+      <p class="tp-plain">${line}</p>${stat}
+      <details class="tp-pd"${on ? " open" : ""}><summary>${K("예시 논문", "Example papers", "Articoli d'esempio", "Articles exemples")} · ${fmt(Math.min(4, ex.length))}</summary>${tpPapers(ex, 4) || `<p class="hint">${K("예시 논문이 없습니다.", "No example papers.", "Nessun articolo d'esempio.", "Aucun article exemple.")}</p>`}
+        ${P.query ? `<p class="tp-qd"><b>${K("조건", "Definition", "Definizione", "Définition")}</b> <code>${esc(P.query)}</code></p>` : ""}${src(K(`공동 논문 ${fmt(P.papers)}편 (6년) · 리뷰·메타분석 제외`, `${fmt(P.papers)} joint papers in six years · reviews and meta-analyses excluded`, `${fmt(P.papers)} articoli in comune in sei anni · rassegne e meta-analisi escluse`, `${fmt(P.papers)} articles communs en six ans · revues et méta-analyses exclues`))}</details></article>`; };
+  const pairs = () => { const host = $("tp-pl"); if (!host) return; const CC = PAIRS.filter(p => p.dir === "conv"), DD = PAIRS.filter(p => p.dir === "div"), th = (k, dv) => tpThr("convergence." + k, dv);
+    const sec = (L, t, empty) => `<section class="tp-psec"><h3>${t} <small>${fmt(L.length)}</small></h3>${L.length ? `<div class="tp-pgrid">${L.map(pairCard).join("")}</div>` : `<p class="note">${empty}</p>`}</section>`;
+    const T = CV.tested_pairs != null ? fmt(CV.tested_pairs) : "—";
+    host.innerHTML = `<p class="note tp-pnote">${K(`엔진은 ${T}쌍을 검사해 뚜렷하게 달라진 쌍만 보여 줍니다: 합류 ${fmt(CC.length)}쌍, 분리 ${fmt(DD.length)}쌍. 목록을 억지로 채우지 않습니다.`, `The engine tested ${T} pairs and reports only those that clearly changed: ${fmt(CC.length)} converging, ${fmt(DD.length)} diverging. Nothing is added to fill the list.`, `Il motore ha testato ${T} coppie e riporta solo quelle cambiate nettamente: ${fmt(CC.length)} ${pl(CC.length, "convergente", "convergenti")}, ${fmt(DD.length)} ${pl(DD.length, "divergente", "divergenti")}. Nulla è aggiunto per riempire l'elenco.`, `Le moteur a testé ${T} paires et ne rapporte que celles qui ont nettement changé : ${fmt(CC.length)} ${pl(CC.length, "convergente", "convergentes")}, ${fmt(DD.length)} ${pl(DD.length, "divergente", "divergentes")}. Rien n'est ajouté pour remplir la liste.`)}${pro ? " " + K(`기준: FDR ${pf(th("fdr", 0.1), 0)}, 공동 논문 ${fmt(th("min_co", 20))}편 이상, lift 비 ${n1(th("min_ratio", 1.5))} 이상, 주제당 최대 ${fmt(th("per_entity", 3))}쌍${CV.significant != null ? ` · FDR 통과 ${fmt(CV.significant)}쌍` : ""}.`, `Thresholds: FDR ${pf(th("fdr", 0.1), 0)}, ≥${fmt(th("min_co", 20))} joint papers, lift ratio ≥${n1(th("min_ratio", 1.5))}, at most ${fmt(th("per_entity", 3))} pairs per topic${CV.significant != null ? ` · ${fmt(CV.significant)} passed the FDR step` : ""}.`, `Soglie: FDR ${pf(th("fdr", 0.1), 0)}, ≥${fmt(th("min_co", 20))} articoli in comune, rapporto di lift ≥${n1(th("min_ratio", 1.5))}, al massimo ${fmt(th("per_entity", 3))} coppie per tema${CV.significant != null ? ` · ${fmt(CV.significant)} hanno superato il passo FDR` : ""}.`, `Seuils : FDR ${pf(th("fdr", 0.1), 0)}, ≥${fmt(th("min_co", 20))} articles communs, rapport de lift ≥${n1(th("min_ratio", 1.5))}, au plus ${fmt(th("per_entity", 3))} paires par sujet${CV.significant != null ? ` · ${fmt(CV.significant)} ont passé l'étape FDR` : ""}.`) : ""}</p>
+      ${sec(CC, K("합류: 가까워지는 쌍", "Merging: pairs growing together", "Convergenze: coppie che si avvicinano", "Convergences : paires qui se rapprochent"), K("지금은 기준을 넘어 가까워지는 쌍이 없습니다.", "No pair is merging beyond the thresholds right now.", "Al momento nessuna coppia si avvicina oltre le soglie.", "Aucune paire ne se rapproche au-delà des seuils pour l'instant."))}
+      ${sec(DD, K("분리: 멀어지는 쌍", "Drifting: pairs pulling apart", "Allontanamenti: coppie che si separano", "Éloignements : paires qui s'écartent"), K("지금은 기준을 넘어 멀어지는 쌍이 없습니다.", "No pair is drifting apart beyond the thresholds right now.", "Al momento nessuna coppia si allontana oltre le soglie.", "Aucune paire ne s'éloigne au-delà des seuils pour l'instant."))}
+      ${src(CV.papers_basis ? K("리뷰·메타분석이 아닌 논문 기준", "among papers that are not reviews or meta-analyses", "tra gli articoli che non sono rassegne o meta-analisi", "parmi les articles qui ne sont ni des revues ni des méta-analyses") : "")}`;
+    pairs.shown = true;                                         // strands draw themselves once, not on every selection
+    rbKey("rb-tpp", "i_tp_pair", {nc: CC.length, nd: DD.length, tested: CV.tested_pairs, c: CC[0], dv: DD.slice().sort((a, b) => (a.lift_ratio || 1) - (b.lift_ratio || 1))[0]}); };
+  function openPair(id, scroll) { if (!$("tp-pl")) return; tpS.pair = id; pairs(); const el = [...document.querySelectorAll("#tp-pl .tp-pair")].find(a => a.dataset.pair === id); if (el && scroll && el.scrollIntoView) try { el.scrollIntoView({block: "center"}); } catch (e) {} }
+  if ($("tp-pl")) $("tp-pl").onclick = e => { const b = e.target.closest(".tp-ph"); if (!b) return; const id = b.closest(".tp-pair").dataset.pair; openPair(tpS.pair === id ? "" : id, false); };
+
+  /* ---------- ahead or behind: preprints -> papers -> trials ---------- */
+  const lead = () => { const host = $("tp-ll"); if (!host) return; const A = (LI.items || []).filter(x => x && x.id), F = A.filter(x => (x.flags || []).length), th = (k, dv) => tpThr("leading." + k, dv);
+    const LN = {pre: K("프리프린트", "Preprints", "Preprint", "Prépublications"), pub: K("출판 논문", "Published papers", "Articoli pubblicati", "Articles publiés"), tri: K("임상시험 시작", "Trial starts", "Avvii di sperimentazioni", "Lancements d'essais")};
+    const noS = K("신호 없음", "no signal", "nessun segnale", "pas de signal");
+    const lane = (k, f, txt, ahead) => { const ok = f != null && isFinite(f) && f > 0, x = ok ? 50 + Math.max(-1.5, Math.min(1.5, Math.log2(f))) / 1.5 * 44 : 50;
+      return `<div class="tp-lane ${k}${ahead ? " ahead" : ""}${ok ? "" : " off"}"><span class="tp-ln">${LN[k]}</span><span class="tp-lt"><i class="mid" aria-hidden="true"></i>${ok ? `<i class="dot" style="left:${r1(x)}%" aria-hidden="true"></i>` : ""}</span><span class="tp-lv">${ok ? `<b>${tpX(f)}</b> ` : ""}<small>${ok ? txt : noS}</small></span></div>`; };
+    const item = x => { const p = x.preprints, u = x.published, t = x.trials, fl = x.flags || [], ah = new Set(fl.map(f => (TPLEAD[f] || [0, ""])[1]));
+      const s = fl.map(f => f === "evidence_ahead_of_trials" && u && t ? K(`논문: 3년 새 ${tpX(u.growth_3y)} · 임상시험 시작: ${tpX(t.growth)}. 근거가 임상시험보다 ${e10 ? "앞서가요" : "앞서갑니다"}.`, `Papers: ${tpX(u.growth_3y)} in three years · trial starts: ${tpX(t.growth)}. Evidence is running ahead of trials.`, `Articoli: ${tpX(u.growth_3y)} in tre anni · avvii di sperimentazioni: ${tpX(t.growth)}. Le prove corrono avanti rispetto alle sperimentazioni.`, `Articles : ${tpX(u.growth_3y)} en trois ans · lancements d'essais : ${tpX(t.growth)}. Les preuves courent devant les essais.`)
+        : f === "trials_ahead_of_evidence" && u && t ? K(`임상시험 시작: ${tpX(t.growth)} · 논문: 3년 새 ${tpX(u.growth_3y)}. 임상시험이 근거보다 ${e10 ? "앞서가요" : "앞서갑니다"}.`, `Trial starts: ${tpX(t.growth)} · papers: ${tpX(u.growth_3y)} in three years. Trials are running ahead of the evidence.`, `Avvii di sperimentazioni: ${tpX(t.growth)} · articoli: ${tpX(u.growth_3y)} in tre anni. Le sperimentazioni corrono avanti rispetto alle prove.`, `Lancements d'essais : ${tpX(t.growth)} · articles : ${tpX(u.growth_3y)} en trois ans. Les essais courent devant les preuves.`)
+        : f === "preprints_ahead_of_publications" && p ? K(`프리프린트: ${fmt(p.total)}편 중 ${fmt(p.n)}편 (출판 논문 비율의 ${tpX(p.ratio_to_published)}). 프리프린트가 출판 논문보다 ${e10 ? "앞서가요" : "앞서갑니다"}.`, `Preprints: ${fmt(p.n)} of ${fmt(p.total)} (${tpX(p.ratio_to_published)} its share in published papers). Preprints are running ahead of publications.`, `Preprint: ${fmt(p.n)} su ${fmt(p.total)} (${tpX(p.ratio_to_published)} la quota negli articoli pubblicati). I preprint corrono avanti rispetto alle pubblicazioni.`, `Prépublications : ${fmt(p.n)} sur ${fmt(p.total)} (${tpX(p.ratio_to_published)} la part dans les articles publiés). Les prépublications courent devant les publications.`) : "").filter(Boolean).join(" ");
+      const SY = t && Array.isArray(t.starts_by_year) ? t.starts_by_year.filter(q => q && q.year != null) : [], mx = Math.max(1, ...SY.map(q => q.starts || 0)), bw = SY.length ? 200 / SY.length : 0;
+      const bars = SY.length ? `<figure class="tp-ty"><svg viewBox="0 0 200 40" preserveAspectRatio="none" role="img" aria-label="${esc(K("연도별 임상시험 시작 수", "Trial starts per year", "Avvii di sperimentazioni per anno", "Lancements d'essais par an") + ": " + SY.map(q => q.year + " " + q.starts).join(", "))}">${SY.map((q, i) => { const bh = 36 * (q.starts || 0) / mx; return `<rect x="${r1(i * bw + 1)}" y="${r1(38 - bh)}" width="${r1(Math.max(1, bw - 2))}" height="${r1(bh)}" rx="1.5"><title>${q.year}: ${fmt(q.starts)}</title></rect>`; }).join("")}</svg><figcaption><span>${SY[0].year}</span><span>${K("연도별 임상시험 시작", "trial starts per year", "avvii di sperimentazioni per anno", "lancements d'essais par an")}</span><span>${SY[SY.length - 1].year}</span></figcaption></figure>` : "";
+      return `<article class="tp-li" data-id="${esc(x.id)}"><header><b>${tpNm(x)}</b><span class="chip">${tpCatN(x.category)}</span>${fl.map(f => bdg(TPLEAD[f] ? L4(TPLEAD[f][0]) : esc(lang === "ko" ? f : xlate(cap(f.replace(/_/g, " ")))), "warn")).join("")}${byId[x.id] ? `<button type="button" class="tp-go" data-id="${esc(x.id)}">${K("혜성 보기 ↑", "See its comet ↑", "Vedi la cometa ↑", "Voir sa comète ↑")}</button>` : ""}</header>
+        <div class="tp-flow" aria-hidden="true"><span>${LN.pre}</span><i>→</i><span>${LN.pub}</span><i>→</i><span>${LN.tri}</span></div>
+        <div class="tp-lanes">${lane("pre", p && p.ratio_to_published, p ? K(`새 프리프린트 ${fmt(p.total)}편 중 ${fmt(p.n)}편 · 출판 논문 비율 대비`, `${fmt(p.n)} of ${fmt(p.total)} new preprints · against its share in published papers`, `${fmt(p.n)} su ${fmt(p.total)} nuovi preprint · rispetto alla quota negli articoli pubblicati`, `${fmt(p.n)} sur ${fmt(p.total)} nouvelles prépublications · par rapport à la part dans les articles publiés`) : "", ah.has("pre"))}
+          ${lane("pub", u && u.growth_3y, u ? K(`논문 비율, 최근 3년 대 그 전 3년 (${fmt(u.papers_prior_3y)} → ${fmt(u.papers_last_3y)}편)`, `share of papers, last 3 years vs the 3 before (${fmt(u.papers_prior_3y)} → ${fmt(u.papers_last_3y)} papers)`, `quota di articoli, ultimi 3 anni contro i 3 precedenti (${fmt(u.papers_prior_3y)} → ${fmt(u.papers_last_3y)} articoli)`, `part d'articles, 3 dernières années contre les 3 précédentes (${fmt(u.papers_prior_3y)} → ${fmt(u.papers_last_3y)} articles)`) : "", ah.has("pub"))}
+          ${lane("tri", t && t.growth, t ? K(`시험 시작 비율, 최근 36개월 대 그 전 (${fmt(t.starts_prior)} → ${fmt(t.starts_recent)}건)`, `share of trial starts, last 36 months vs the 36 before (${fmt(t.starts_prior)} → ${fmt(t.starts_recent)} starts)`, `quota di avvii, ultimi 36 mesi contro i 36 precedenti (${fmt(t.starts_prior)} → ${fmt(t.starts_recent)} avvii)`, `part des lancements, 36 derniers mois contre les 36 précédents (${fmt(t.starts_prior)} → ${fmt(t.starts_recent)} lancements)`) : "", ah.has("tri"))}</div>
+        ${s ? `<p class="tp-plain">${s}</p>` : ""}${pro && t ? `<p class="tp-pro">${K("시험 성장 ÷ 논문 성장", "trial growth ÷ paper growth", "crescita sperimentazioni ÷ crescita articoli", "croissance essais ÷ croissance articles")} ${tpX(t.growth_vs_papers)} · z ${t.z == null ? "—" : n1(t.z)}${p && p.p != null ? ` · ${K("프리프린트 p", "preprint p", "p dei preprint", "p des prépublications")} ${Number(p.p).toLocaleString(LOC(), {maximumFractionDigits: 3})}` : ""}</p>` : ""}${bars}</article>`; };
+    const PW = LI.preprints || {}, TW = LI.trials || {};
+    host.innerHTML = (F.length ? `<div class="tp-lgrid">${F.map(item).join("")}</div>` : `<p class="note">${K("지금은 한쪽이 뚜렷이 앞서가는 주제가 없습니다.", "No topic has one stream clearly ahead right now.", "Al momento nessun tema ha un flusso nettamente avanti.", "Aucun sujet n'a de flux nettement en avance pour l'instant.")}</p>`) +
+      src([PW.total != null ? K(`프리프린트 ${fmt(PW.total)}편 (${fd(PW.from)}~${fd(PW.to)})`, `${fmt(PW.total)} preprints (${fd(PW.from)} – ${fd(PW.to)})`, `${fmt(PW.total)} preprint (${fd(PW.from)} – ${fd(PW.to)})`, `${fmt(PW.total)} prépublications (${fd(PW.from)} – ${fd(PW.to)})`) + (PW.sufficient === false ? " · " + K("비교하기에 부족", "too few to compare", "troppo pochi per un confronto", "trop peu pour comparer") : "") : "",
+        TW.studies != null ? K(`등록된 임상시험 ${fmt(TW.studies)}건`, `${fmt(TW.studies)} registered trials`, `${fmt(TW.studies)} sperimentazioni registrate`, `${fmt(TW.studies)} essais enregistrés`) + (TW.sufficient === false ? " · " + K("비교하기에 부족", "too few to compare", "troppo pochi per un confronto", "trop peu pour comparer") : "") : ""].filter(Boolean).join(" · "));
+    rbKey("rb-tpl", "i_tp_lead", {n: A.length, f: F.length, list: F.slice(0, 4).map(x => tpNm(x)).join(", "), mt: th("min_trials", null), gr: th("gap_ratio", 1.5), z: th("z", 2.5), win: PW.window_days, pt: PW.total}); };
+  if ($("tp-ll")) $("tp-ll").onclick = e => { const b = e.target.closest(".tp-go"); if (b) { if (playing) stopPlay(); tpS.t = NY - 1; syncTime(); select(b.dataset.id, true); } };
+
+  /* ---------- start ---------- */
+  size(); catChips(); pills(); hlChips(); card(); syncTime(); refresh(); stream(); if (CV) pairs(); if (LI) lead();
+  const onRes = () => { if (!alive) return; size(); redraw(); };
+  try { if (window.ResizeObserver) { ro = new ResizeObserver(() => { let w = 0; try { w = Math.round(field.getBoundingClientRect().width); } catch (e) {} if (w && Math.abs(w - W) > 1) onRes(); }); ro.observe(field); } } catch (e) { ro = null; }
+  window.addEventListener("resize", onRes);
+  tpStop = () => { alive = false; playing = false; if (raf) { try { cancelAnimationFrame(raf); } catch (e) {} raf = 0; } if (timer) { clearTimeout(timer); timer = 0; } if (ro) { try { ro.disconnect(); } catch (e) {} } window.removeEventListener("resize", onRes); };
+  // a ranking entry or a discovery card led here: bring its comet / pair into view (after the caller's own scroll to the tab bar)
+  const later = f => { try { setTimeout(() => { if (alive) f(); }, 30); } catch (e) { f(); } };
+  if (jump === "comet") { spot(); later(() => { const h = $("tp-hero"); if (h && h.scrollIntoView) try { h.scrollIntoView({block: "start"}); } catch (e) {} }); }
+  else if (jump === "pair") { openPair(tpS.pair, false); later(() => { const el = document.querySelector("#tp-pl .tp-pair.on"); if (el && el.scrollIntoView) try { el.scrollIntoView({block: "center"}); } catch (e) {} }); }
+}
+
 const LIVE = {backfill, agents}, SNAP = {people, radar, findings, world, gaps, minerva};
 let lastData = null;
-const VIEWS_KO = [];
 function frame() {
   document.documentElement.lang = lang;
-  document.title = "M-SAGE · " + K(...MODULES[mod]);
+  document.title = FULL_NAME + " · " + K(...MODULES[mod]);
   $("tabs").innerHTML = Object.entries(MODULES).map(([k, n]) => `<a href="?m=${k}" class="${k === mod ? "on" : ""}">${K(...n)}</a>`).join("");
   $("mod-title").textContent = K(...MODULES[mod]);
   $("intro").textContent = INTRO[mod] ? V(INTRO[mod]) : "";
+  // other modules: the same two links to the story section and the cockpit panel (the insight lab has them per tab, under its navigation)
+  const vl = mod === "insights" ? "" : viewLinks(MOD_STORY[mod], MOD_COCKPIT[mod]); if (vl) $("intro").insertAdjacentHTML("beforeend", ` <span class="ilinks ms-links" id="mlinks">${vl}</span>`);
   const back = document.querySelector(".brand .back"); if (back) back.textContent = K("← 조종석", "← Cockpit");
-  // the page's own view links are written in Korean in module.html (kept as they are for ko/en); Italian and French get them translated
-  document.querySelectorAll(".brand .views a").forEach((a, i) => { VIEWS_KO[i] = VIEWS_KO[i] || a.textContent;
-    const en = ["Cockpit", "One-page story", "Insight lab"][i];
-    a.textContent = lang === "ko" ? VIEWS_KO[i] : lang === "en" ? (en || VIEWS_KO[i]) : xlate(en) || VIEWS_KO[i]; });
+  // the page's own view links (module.html has them in English; hidden when the suite bar is there)
+  document.querySelectorAll(".brand .views a").forEach((a, i) => { const en = ["Cockpit", "One-page story", "Insight lab"][i], ko = ["조종석", "한 페이지 이야기", "인사이트 랩"][i];
+    if (en) a.textContent = K(ko, en); });
   const dis = document.querySelector(".disclaimer2"); if (dis) dis.textContent = K(...DISCLAIMER);
   document.querySelectorAll("#sw-lang button").forEach(b => b.classList.toggle("on", b.dataset.v === lang));
   document.querySelectorAll("#sw-level button").forEach(b => b.classList.toggle("on", b.dataset.v === level));
 }
 function toggles() {
   const host = document.querySelector(".topbar .brand");
-  if (host && !$("sw-lang")) host.insertAdjacentHTML("beforeend", `<div class="toggles"><div class="sw" id="sw-lang" role="group" aria-label="language"><button data-v="ko">한국어</button><button data-v="en">English</button><button data-v="it">Italiano</button><button data-v="fr">Français</button></div>
+  if (host && !$("sw-lang")) host.insertAdjacentHTML("beforeend", `<div class="toggles"><div class="sw" id="sw-lang" role="group" aria-label="language"><button data-v="en">English</button><button data-v="ko">한국어</button><button data-v="it">Italiano</button><button data-v="fr">Français</button></div>
     <div class="sw lvl" id="sw-level" role="group" aria-label="reading level"><button data-v="eli10">ELI10</button><button data-v="eli20">ELI20</button><button data-v="pro">PRO</button></div></div>`);
   const redraw = () => { frame(); if (lastData) { charts.splice(0).forEach(c => c.dispose()); draw(lastData); } };
   $("sw-lang").onclick = e => { const b = e.target.closest("button"); if (!b) return; lang = b.dataset.v; store.set("msage.lang", lang); redraw(); };
@@ -3101,7 +3806,7 @@ if (mod === "insights") {
   tick(); if (!window.MSAGE_LIVE) setInterval(tick, 30000);
 } else {
   // English labels for conditions come from the knowledge-graph insights; load them quietly alongside
-  get("/api/site/msage/insights", window.MSAGE_INSIGHTS).then(x => { INS = x; }).catch(() => {}).then(() => get("/api/site/msage", window.MSAGE_DATA)).then(draw)
+  get("/api/site/msage/insights", window.MSAGE_INSIGHTS).then(x => { INS = x; (window.MSAGE_SUITE = window.MSAGE_SUITE || {}).insights = x; }).catch(() => {}).then(() => get("/api/site/msage", window.MSAGE_DATA)).then(draw)
     .catch(e => { $("view").innerHTML = `<div class="box">${K("자료를 불러오지 못했습니다", "Could not load the data")}: ${esc(e)}</div>`; });
 }
 /* ---- Italian words (English text -> Italian), used by K/V/nm when lang is "it"; generated, keep keys identical to the English (and to FR_WORDS) ---- */
@@ -3722,6 +4427,41 @@ function IT_WORDS() { return {
   "Immunomodulators & biologics": "Immunomodulatori e farmaci biologici",
   "Antivirals & antifungals": "Antivirali e antimicotici",
   "Psychotropic drugs": "Psicofarmaci",
+  /* trend dynamics: stage rules, flag definitions, section caveat (engine texts) and labels */
+  "not rising, and the share is at most a quarter of its six-year peak": "non in crescita, e la quota è al massimo un quarto del suo picco di sei anni",
+  "new and small: under 1% of papers, at least tripled in three years, growing over 50% a year (z >= 2)": "nuovo e piccolo: meno dell'1% degli articoli, almeno triplicato in tre anni, in crescita di oltre il 50% l'anno (z ≥ 2)",
+  "rising (>= 10% a year, z >= 2) after the share had fallen over the two years before": "in crescita (≥ 10% l'anno, z ≥ 2) dopo che la quota era calata nei due anni precedenti",
+  "rising (>= 10% a year, z >= 2) and clearly faster than a year earlier (z >= 2)": "in crescita (≥ 10% l'anno, z ≥ 2) e nettamente più veloce di un anno prima (z ≥ 2)",
+  "a larger-than-median topic at or near its six-year high whose growth has stalled after rising": "un tema più grande della mediana, al massimo di sei anni o vicino, la cui crescita si è fermata dopo un aumento",
+  "rising (>= 10% a year, z >= 2) at a similar or slower pace than a year earlier": "in crescita (≥ 10% l'anno, z ≥ 2) a un ritmo simile o più lento di un anno prima",
+  "share falling by 10% a year or more (z <= -2)": "quota in calo del 10% l'anno o più (z ≤ −2)",
+  "no change beyond sampling noise": "nessuna variazione oltre il rumore di campionamento",
+  "the rise is not seen (or less than half as strong) among papers that are not reviews or meta-analyses": "l'aumento non si vede (o è meno della metà) tra gli articoli che non sono rassegne o meta-analisi",
+  "a phylum, class, order or family name: such names were revised, so a falling share can be nomenclature": "un nome di phylum, classe, ordine o famiglia: questi nomi sono stati rivisti, quindi una quota in calo può dipendere dalla nomenclatura",
+  "a concept term adopted because it grew: its rise is expected by construction": "un termine concettuale adottato perché cresceva: il suo aumento è atteso per costruzione",
+  "Quarter-by-quarter change in the SHARE of corpus papers that mention an entity (shares, not counts, because collection is capped per month). The newest, incomplete quarter is shown but never used in a statistic. Velocity is the yearly log-growth of the 4-quarter share against the 4 quarters before; acceleration is its change. Stages (emerging, accelerating, peaking, cooling, reviving ...) follow published threshold rules. Entities are matched in abstracts by a lexicon, so wording outside the lexicon is missed. Concept terms were adopted because they grew, so they are left out of rankings and highlights. A share counts mentions in abstracts, which is not the same as studies that used a method; a rise carried by reviews is flagged 'review_led'. Convergence is co-mention among papers that are not reviews or meta-analyses, not causation or mechanism.": "Variazione trimestre per trimestre della QUOTA di articoli del corpus che citano un'entità (quote, non conteggi, perché la raccolta ha un tetto mensile). Il trimestre più recente, incompleto, è mostrato ma non è mai usato in una statistica. La velocità è la crescita logaritmica annua della quota su 4 trimestri rispetto ai 4 precedenti; l'accelerazione è la sua variazione. Le fasi (emergente, in accelerazione, al picco, in raffreddamento, in ripresa ...) seguono regole a soglia pubblicate. Le entità sono riconosciute negli abstract con un lessico, quindi le formulazioni fuori dal lessico sfuggono. I termini concettuali sono stati adottati perché crescevano, perciò sono esclusi da classifiche e storie in evidenza. Una quota conta le menzioni negli abstract, che non equivalgono agli studi che hanno usato un metodo; un aumento trainato dalle rassegne è segnalato come «review_led». La convergenza è una co-menzione tra articoli che non sono rassegne o meta-analisi, non causalità né meccanismo.",
+  "Review": "Rassegne",
+  "Animal studies": "Studi su animali",
+  "Prospective or longitudinal cohorts": "Coorti prospettiche o longitudinali",
+  "Meta-analyses and systematic reviews": "Meta-analisi e revisioni sistematiche",
+  "Randomised trials": "Studi randomizzati",
+  "Case-control studies": "Studi caso-controllo",
+  "Cross-sectional studies": "Studi trasversali",
+  "Laboratory (in vitro) studies": "Studi di laboratorio (in vitro)",
+  "Mendelian randomisation studies": "Studi di randomizzazione mendeliana",
+  "16S amplicon sequencing": "Sequenziamento di ampliconi 16S",
+  "Culture": "Coltura",
+  "Qpcr": "qPCR",
+  "16s+shotgun": "16S + shotgun",
+  "Stool samples": "Campioni di feci",
+  "Oral or saliva samples": "Campioni orali o di saliva",
+  "Mucosal tissue or biopsy": "Tessuto mucosale o biopsia",
+  "Multiple": "Più sedi",
+  "Airway samples": "Campioni delle vie aeree",
+  "Vaginal samples": "Campioni vaginali",
+  "Skin samples": "Campioni cutanei",
+  "Urine samples": "Campioni di urina",
+  "Blood samples": "Campioni di sangue",
   "Alcohol & smoking (exposure)": "Alcol e fumo (esposizione)"
 }; }
 /* ---- French words (English text -> French), used by K/V/nm when lang is "fr"; same English keys as IT_WORDS ---- */
@@ -4342,6 +5082,41 @@ function FR_WORDS() { return {
   "Immunomodulators & biologics": "Immunomodulateurs et biothérapies",
   "Antivirals & antifungals": "Antiviraux et antifongiques",
   "Psychotropic drugs": "Psychotropes",
+  /* trend dynamics: stage rules, flag definitions, section caveat (engine texts) and labels */
+  "not rising, and the share is at most a quarter of its six-year peak": "pas en hausse, et la part vaut au plus un quart de son pic sur six ans",
+  "new and small: under 1% of papers, at least tripled in three years, growing over 50% a year (z >= 2)": "nouveau et petit : moins de 1 % des articles, au moins triplé en trois ans, en hausse de plus de 50 % par an (z ≥ 2)",
+  "rising (>= 10% a year, z >= 2) after the share had fallen over the two years before": "en hausse (≥ 10 % par an, z ≥ 2) après un recul de la part sur les deux années précédentes",
+  "rising (>= 10% a year, z >= 2) and clearly faster than a year earlier (z >= 2)": "en hausse (≥ 10 % par an, z ≥ 2) et nettement plus vite qu'un an plus tôt (z ≥ 2)",
+  "a larger-than-median topic at or near its six-year high whose growth has stalled after rising": "un sujet plus grand que la médiane, à son plus haut sur six ans ou tout près, dont la croissance s'est arrêtée après une hausse",
+  "rising (>= 10% a year, z >= 2) at a similar or slower pace than a year earlier": "en hausse (≥ 10 % par an, z ≥ 2) à un rythme semblable ou plus lent qu'un an plus tôt",
+  "share falling by 10% a year or more (z <= -2)": "part en baisse de 10 % par an ou plus (z ≤ −2)",
+  "no change beyond sampling noise": "aucune variation au-delà du bruit d'échantillonnage",
+  "the rise is not seen (or less than half as strong) among papers that are not reviews or meta-analyses": "la hausse ne se voit pas (ou est plus de deux fois plus faible) parmi les articles qui ne sont ni des revues ni des méta-analyses",
+  "a phylum, class, order or family name: such names were revised, so a falling share can be nomenclature": "un nom de phylum, de classe, d'ordre ou de famille : ces noms ont été révisés, une part en baisse peut donc relever de la nomenclature",
+  "a concept term adopted because it grew: its rise is expected by construction": "un terme conceptuel adopté parce qu'il progressait : sa hausse est attendue par construction",
+  "Quarter-by-quarter change in the SHARE of corpus papers that mention an entity (shares, not counts, because collection is capped per month). The newest, incomplete quarter is shown but never used in a statistic. Velocity is the yearly log-growth of the 4-quarter share against the 4 quarters before; acceleration is its change. Stages (emerging, accelerating, peaking, cooling, reviving ...) follow published threshold rules. Entities are matched in abstracts by a lexicon, so wording outside the lexicon is missed. Concept terms were adopted because they grew, so they are left out of rankings and highlights. A share counts mentions in abstracts, which is not the same as studies that used a method; a rise carried by reviews is flagged 'review_led'. Convergence is co-mention among papers that are not reviews or meta-analyses, not causation or mechanism.": "Variation, trimestre après trimestre, de la PART des articles du corpus qui citent une entité (des parts, pas des nombres, car la collecte est plafonnée chaque mois). Le trimestre le plus récent, incomplet, est affiché mais n'entre jamais dans une statistique. La vitesse est la croissance logarithmique annuelle de la part sur 4 trimestres par rapport aux 4 précédents ; l'accélération est sa variation. Les étapes (émergent, en accélération, au sommet, en refroidissement, en reprise ...) suivent des règles à seuils publiées. Les entités sont repérées dans les résumés par un lexique : les formulations hors lexique échappent donc. Les termes conceptuels ont été adoptés parce qu'ils progressaient ; ils sont donc exclus des classements et des faits marquants. Une part compte les mentions dans les résumés, ce qui n'équivaut pas aux études ayant utilisé une méthode ; une hausse portée par les revues est signalée « review_led ». La convergence est une co-mention parmi les articles qui ne sont ni des revues ni des méta-analyses, pas une causalité ni un mécanisme.",
+  "Review": "Revues",
+  "Animal studies": "Études chez l'animal",
+  "Prospective or longitudinal cohorts": "Cohortes prospectives ou longitudinales",
+  "Meta-analyses and systematic reviews": "Méta-analyses et revues systématiques",
+  "Randomised trials": "Essais randomisés",
+  "Case-control studies": "Études cas-témoins",
+  "Cross-sectional studies": "Études transversales",
+  "Laboratory (in vitro) studies": "Études de laboratoire (in vitro)",
+  "Mendelian randomisation studies": "Études de randomisation mendélienne",
+  "16S amplicon sequencing": "Séquençage d'amplicons 16S",
+  "Culture": "Culture",
+  "Qpcr": "qPCR",
+  "16s+shotgun": "16S + shotgun",
+  "Stool samples": "Échantillons de selles",
+  "Oral or saliva samples": "Échantillons buccaux ou salivaires",
+  "Mucosal tissue or biopsy": "Tissu muqueux ou biopsie",
+  "Multiple": "Plusieurs sites",
+  "Airway samples": "Échantillons des voies respiratoires",
+  "Vaginal samples": "Échantillons vaginaux",
+  "Skin samples": "Échantillons cutanés",
+  "Urine samples": "Échantillons d'urine",
+  "Blood samples": "Échantillons de sang",
   "Alcohol & smoking (exposure)": "Alcool et tabac (exposition)"
 }; }
 })();
