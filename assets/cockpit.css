@@ -8,6 +8,7 @@ grid-template-columns:repeat(12,minmax(0,1fr));
 grid-template-areas:
 "top top top top top top top top top top top top"
 "bri bri bri bri bri bri bri bri bri bri bri bri"
+"per per per per per per per per per per per per"
 "exp exp exp exp exp exp exp exp exp exp exp exp"
 "gau gau gau gau gau gau gau gau gau gau gau gau"
 "kc kc kc kc kr kr kr kr kn kn kn kn"
@@ -15,8 +16,9 @@ grid-template-areas:
 "rad rad rad rad rad fed fed fed wor wor wor wor"
 "peo peo peo peo bf bf bf bf gap gap gap gap"
 "log log log log log log log log gap gap gap gap"
+"ind ind ind ind ind ind ind ind ind ind ind ind"
 "dock dock dock dock dock dock dock dock dock dock dock dock";
-grid-template-rows:auto auto auto auto 290px 230px 210px 300px 230px auto}
+grid-template-rows:auto auto auto auto auto 290px 230px 210px 300px 230px auto auto}
 .topbar{grid-area:top;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:6px 4px}
 .brand .logo{font-weight:800;letter-spacing:.12em;font-size:20px;background:linear-gradient(90deg,var(--teal),var(--sky));-webkit-background-clip:text;background-clip:text;color:transparent}
 .brand .sub{color:var(--muted);margin-left:10px;font-size:14px}
@@ -87,7 +89,7 @@ grid-template-rows:auto auto auto auto 290px 230px 210px 300px 230px auto}
 .disclaimer{margin-left:auto;color:var(--dim);font-size:11px}
 .tip{position:fixed;pointer-events:none;background:#0b1226f2;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12px;display:none;z-index:9}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-@media (max-width:1100px){.cockpit{grid-template-columns:1fr;grid-template-areas:"top" "bri" "exp" "gau" "kc" "kr" "kn" "rad" "fed" "wor" "peo" "bf" "gap" "log" "dock";grid-template-rows:auto}
+@media (max-width:1100px){.cockpit{grid-template-columns:1fr;grid-template-areas:"top" "bri" "per" "exp" "gau" "kc" "kr" "kn" "rad" "fed" "wor" "peo" "bf" "gap" "log" "ind" "dock";grid-template-rows:auto}
 .kg-cons,.kg-rise,.kg-next{min-height:290px}
 .gauges{grid-template-columns:1fr 1fr}.radar,.world,.people,.gaps{min-height:300px}.feed{min-height:260px}.log{min-height:180px}}
 .ph{cursor:pointer}.ph:hover b{color:var(--teal)}.ph b::after{content:" ↗";color:var(--dim);font-weight:400;font-size:11px}
@@ -194,3 +196,70 @@ animation:rowin .7s ease-out both;font-size:12px;color:var(--muted);line-height:
 .xt-comm .xl{flex-wrap:wrap;row-gap:0}.xt-comm .xtx{flex:1 1 170px}
 .xt-comm .xl b{font-size:12px;font-weight:700;color:var(--kc);white-space:nowrap;font-variant-numeric:normal}
 .xt-comm:hover .xl i{transform:translate(2px,-2px)}
+
+/* ---- 2026-12-02: Industry & Clinical Pipeline Radar ---- */
+.industry{grid-area:ind;gap:10px}
+.industry .ph{cursor:default}.industry .ph b::after{content:""}
+.ind-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.ind-kpi{background:#ffffff05;border:1px solid var(--line);border-radius:10px;padding:7px 10px;display:flex;flex-direction:column;gap:2px}
+.ind-kpi small{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ind-kpi b{color:#fff;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.ind-kpi em{font-style:normal;color:var(--teal);font-size:10.5px}
+.ind-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.35fr);gap:12px;align-items:stretch}
+.ind-left{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ind-chart{height:270px;min-height:270px;flex:none}
+.ind-mod{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.ind-mchip{background:#ffffff04;border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-size:11px}
+.ind-mchip b{display:block;color:var(--sky);text-transform:uppercase;font-size:10.5px;letter-spacing:.04em}
+.ind-mchip span{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums}
+.ind-mchip small{display:block;color:var(--dim);font-size:10px}
+.ind-table-wrap{border:1px solid var(--line);border-radius:10px;background:#ffffff03;overflow:auto;max-height:365px}
+.ind-table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}
+.ind-table th{position:sticky;top:0;background:#0d1530;color:var(--muted);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line);font-size:11px;white-space:nowrap}
+.ind-table td{padding:6px 8px;border-bottom:1px solid #1b264866;vertical-align:top}
+.ind-table tr:hover td{background:#ffffff05}
+.ind-table .cname{font-weight:600;color:#fff}
+.ind-table .sec-pill{display:inline-block;font-size:10px;padding:1px 6px;border-radius:999px;border:1px solid var(--line);color:var(--teal);background:#2dd4bf12;white-space:nowrap}
+.ind-table .warn-pill{color:var(--amber);border-color:#fbbf2444;background:#fbbf2414}
+.ind-table a{color:var(--sky);text-decoration:none;font-size:11px;margin-right:5px}
+.ind-table a:hover{text-decoration:underline}
+.ind-foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px}
+.ind-fda,.ind-collab{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#ffffff04}
+.ind-subh{font-size:12px;font-weight:700;color:var(--violet);margin:0 0 6px}
+.ind-fitem{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px dashed #1b264888;font-size:11.5px}
+.ind-fitem:last-child{border-bottom:0}
+.ind-fitem a{color:var(--sky);text-decoration:none;white-space:nowrap}
+.ind-cgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ind-ccard{border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:#0a1020}
+.ind-ccard small{display:block;color:var(--teal);font-size:10px;font-weight:700}
+.ind-ccard b{display:block;color:#fff;font-size:12px;margin:2px 0}
+.ind-ccard p{margin:0;color:var(--muted);font-size:11px;line-height:1.4}
+.ind-ccard a{display:inline-block;margin-top:4px;color:var(--sky);font-size:11px;text-decoration:none}
+.ind-note{color:var(--dim);font-size:11px;line-height:1.4}
+@media (max-width:1100px){.ind-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.ind-grid,.ind-foot,.ind-cgrid{grid-template-columns:1fr}.ind-mod{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---- 2026-12-02: M-SAGE 2.0 4-Persona Quick-Start Hub & Industry Deep Links ---- */
+.personas{grid-area:per;min-width:0}
+.pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.pcard{position:relative;display:flex;flex-direction:column;gap:5px;padding:10px 12px;border-radius:14px;
+  border:1px solid var(--line);border-top:2px solid var(--pc,var(--teal));
+  background:radial-gradient(circle at 10% 0%,rgba(56,189,248,.10),transparent 65%),linear-gradient(180deg,var(--panel2),var(--panel));
+  transition:border-color .2s,transform .2s}
+.pcard:hover{border-color:var(--pc,var(--teal));transform:translateY(-1px)}
+.pcard-top{display:flex;align-items:center;gap:8px}
+.pcard-ico{font-size:16px;line-height:1}
+.pcard-k{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--pc,var(--teal))}
+.pcard h3{margin:0;font-size:14px;font-weight:700;color:#fff}
+.pcard p{margin:0;font-size:11.5px;line-height:1.4;color:var(--muted);flex:1}
+.pcard-links{display:flex;flex-wrap:wrap;gap:5px;margin-top:2px}
+.pcard-pill{display:inline-flex;align-items:center;gap:3px;font:600 10.5px/1.3 inherit;padding:3px 8px;border-radius:999px;
+  border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#dbeafe;text-decoration:none;cursor:pointer}
+.pcard-pill:hover{border-color:var(--pc,var(--teal));color:#fff;background:rgba(255,255,255,.11)}
+.pcard-pill.pri{border-color:var(--pc,var(--teal));color:#041019;background:var(--pc,var(--teal))}
+.pcard-pill.pri:hover{filter:brightness(1.1)}
+@media (max-width:1100px){.pgrid{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.pgrid{grid-template-columns:1fr}}
+.ind-cta-bar{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}
+.ind-cta-btn{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;
+  border:1px solid rgba(45,212,191,.45);background:rgba(45,212,191,.12);color:#99f6e4;text-decoration:none}
+.ind-cta-btn:hover{background:rgba(45,212,191,.25);color:#fff}

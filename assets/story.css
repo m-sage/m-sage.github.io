@@ -110,3 +110,5 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 .hbtn.ghost{color:#ddd6fe;background:none;border-color:#a78bfa55;font-weight:600}.hbtn.ghost:hover{box-shadow:0 0 18px #a78bfa33;border-color:#a78bfaaa}.hbtn.ghost .ms-ico{flex:none}
 @media (max-width:720px){#cta-comm{display:none}}
 .foot-comm{margin:10px 0 0;font-size:12.5px;line-height:1.6;color:var(--muted)}.foot-comm .ms-comm-link{font-size:12.5px;white-space:normal;display:inline}.foot-comm .ms-ext{display:block}
+/* a second link under a section: to the Landmark papers tab of the Insight Lab */
+.lmjump{margin:14px 0 0}

@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>M-SAGE (Microbiome Scientific Architecture and Guided Exploration) · Cockpit · live microbiome research</title>
-<link rel="stylesheet" href="assets/cockpit.css?v=202612010300">
-<link rel="stylesheet" href="assets/suite.css?v=202612010300">
-<link rel="stylesheet" href="assets/custom.css?v=202612010300">
+<link rel="stylesheet" href="assets/cockpit.css?v=202612031525">
+<link rel="stylesheet" href="assets/suite.css?v=202612031525">
+<link rel="stylesheet" href="assets/custom.css?v=202612031525">
 </head>
 <body data-suite="cockpit">
 <div class="cockpit">
@@ -19,6 +19,8 @@
   </header>
 
   <section class="brief" id="brief"><span class="pulse"></span><span class="btxt"><small class="levelnote" id="levelnote"></small><span id="brief-text">Loading data…</span></span></section>
+
+  <section class="personas" id="personas" aria-label="Quick start hubs"><div class="pgrid" id="pgrid"></div></section>
 
   <section class="explore" id="explore" aria-labelledby="explore-h">
     <div class="xhead"><b id="explore-h">Explore the Insight Lab</b><span id="explore-sub">Highlights from the knowledge graph · each tile opens its tab</span><a class="ms-link" id="explore-all" href="module.html?m=insights">Open the Insight Lab →</a></div>
@@ -89,6 +91,24 @@
     <ul class="events" id="events" hidden></ul>
   </section>
 
+  <section class="panel industry" id="p-industry">
+    <div class="ph"><b>Industry &amp; clinical pipeline radar</b><span>ClinicalTrials.gov industry pipelines, academic-to-clinical gaps &amp; FDA milestones</span><i class="q" data-tip="Machine-aggregated public clinical trials, corporate publication counts and openFDA milestones.">?</i></div>
+    <div class="ind-kpis" id="ind-kpis"></div>
+    <div class="seg mini" id="ind-seg"></div>
+    <div class="ind-grid">
+      <div class="ind-left">
+        <div class="chart ind-chart" id="c-ind-gap"></div>
+        <div class="ind-mod" id="ind-mod"></div>
+      </div>
+      <div class="ind-table-wrap" id="ind-table"></div>
+    </div>
+    <div class="ind-foot">
+      <div class="ind-fda" id="ind-fda"></div>
+      <div class="ind-collab" id="ind-collab"></div>
+    </div>
+    <div class="ind-note" id="ind-note"></div>
+  </section>
+
   <nav class="dock">
     <a class="pri" href="story.html" style="border-color:#a3e635;color:#a3e635">See it all on one page (Story)</a>
     <a class="pri" href="module.html?m=insights" style="border-color:#a78bfa;color:#a78bfa">Insight lab (knowledge graph)</a>
@@ -102,11 +122,11 @@
   </nav>
 </div>
 <div class="tip" id="tip"></div>
-<script src="data/msage-data.js?v=202612010300"></script>
+<script src="data/msage-data.js?v=202612031525"></script>
 <script src="messages.js"></script>
-<script src="assets/echarts.min.js?v=202612010300" defer></script>
-<script src="assets/cockpit.js?v=202612010300" defer></script>
-<script src="assets/suite.js?v=202612010300" defer></script>
-<script src="assets/custom.js?v=202612010300" defer></script>
+<script src="assets/echarts.min.js?v=202612031525" defer></script>
+<script src="assets/cockpit.js?v=202612031525" defer></script>
+<script src="assets/suite.js?v=202612031525" defer></script>
+<script src="assets/custom.js?v=202612031525" defer></script>
 </body>
 </html>

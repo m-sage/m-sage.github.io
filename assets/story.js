@@ -514,6 +514,9 @@ const LAB = {news: "insights#g=highlights&t=disc", deep: "insights#g=evidence&t=
   signature: "insights#g=evidence&t=signature", trends: "insights#g=trends&t=trends", concepts: "insights#g=trends&t=trends", map: "insights#g=evidence&t=map", gaps: "insights#g=trends&t=gaps",
   minerva: "insights#g=connections&t=novel", findings: "findings", radar: "radar", people: "people", world: "world", engine: "agents", vitals: "agents"};
 const LAB_LINK = ["인사이트 랩에서 자세히 보기 →", "Explore this in the Insight Lab →", "Esplora nel laboratorio di analisi →", "Explorer dans le laboratoire d'analyse →"];
+// the Landmark papers tab exists only with the reference-graph analysis (salient_papers.tier_used = 2) and landmark-tier items
+const LM_LINK = ["이 관계들이 시작된 랜드마크 논문 보기 →", "See the landmark papers these relations go back to →", "Vedi gli articoli fondamentali da cui nascono queste relazioni →", "Voir les articles fondateurs d'où viennent ces relations →"];
+const hasLandmarks = () => { const s = ins && ins.salient_papers; return !!s && s.tier_used === 2 && Array.isArray(s.items) && s.items.some(i => i && i.salience_tier === "landmark" && i.work && i.work.year != null); };
 const needs = {people: () => snap && ins, vitals: () => vitals, news: () => stories, deep: () => stories, findings: () => snap, radar: () => snap, world: () => snap, engine: () => true};
 const rendered = new Set();
 function renderSection(id) {
@@ -522,7 +525,8 @@ function renderSection(id) {
   // every section -> its Insight Lab tab (#g=<group>&t=<tab>) or module, in the shared link style
   const jump = `<a class="jump ms-link" data-lab="${id}" href="${esc(LAB[id] ? ROUTE.module + "?m=" + (id === "trends" && ins && ins.trend_dynamics && (ins.trend_dynamics.items || []).length ? "insights#g=trends&t=pulse" : LAB[id]) : ROUTE.cockpit)}">${pick(LAB_LINK)}</a>`;
   el.innerHTML = jump + `<p class="num">${String(ORDER.indexOf(id) + 1).padStart(2, "0")}</p><h2>${esc(pick(S[id].t))}</h2><p class="lead">${esc(lead(id))}</p>` +
-    (ready ? R[id]() : `<p class="empty">…</p>`);
+    (ready ? R[id]() : `<p class="empty">…</p>`) +
+    (ready && id === "consensus" && hasLandmarks() ? `<p class="lmjump"><a class="ms-link" data-lab="landmark" href="${esc(ROUTE.module + "?m=insights#g=highlights&t=landmark")}">${pick(LM_LINK)}</a></p>` : "");
   if (ready && DRAW[id]) DRAW[id]();
   rendered.add(id);
 }

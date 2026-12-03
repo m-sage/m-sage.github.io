@@ -132,3 +132,63 @@
   font:600 13px/1.4 Geist,Inter,"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;color:#0b0820;background:linear-gradient(135deg,#c4b5fd,#f9a8d4);box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .ms-toast[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){.ms-comm,.ms-discuss{transition:none}}
+
+/* ---- 2026-12-02: M-SAGE 2.0 Global Cmd+K Omni-Search & Unified Entity Dossier ---- */
+#msage-suite .ms-omni-btn{display:inline-flex;align-items:center;gap:8px;flex:none;padding:6px 12px;border-radius:999px;
+  border:1px solid rgba(56,189,248,.45);background:linear-gradient(135deg,rgba(56,189,248,.14),rgba(45,212,191,.10));
+  color:#e0f2fe;font:600 12px/1.2 Geist,Inter,"Pretendard",system-ui,sans-serif;cursor:pointer;white-space:nowrap;transition:border-color .2s,background .2s,box-shadow .2s}
+#msage-suite .ms-omni-btn:hover,#msage-suite .ms-omni-btn:focus-visible{color:#fff;border-color:#7dd3fc;background:linear-gradient(135deg,rgba(56,189,248,.26),rgba(45,212,191,.2));box-shadow:0 0 16px rgba(56,189,248,.28);outline:none}
+#msage-suite .ms-omni-btn kbd{font:700 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:2px 6px;border-radius:5px;background:rgba(4,7,15,.65);border:1px solid rgba(255,255,255,.22);color:#7dd3fc}
+@media (max-width:1180px){#msage-suite .ms-omni-btn span{max-width:120px;overflow:hidden;text-overflow:ellipsis}}
+@media (max-width:640px){#msage-suite .ms-omni-btn kbd{display:none}}
+
+.ms-omni-backdrop{position:fixed;inset:0;z-index:90;background:rgba(4,7,15,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  display:flex;align-items:flex-start;justify-content:center;padding:64px 16px 24px}
+.ms-omni-backdrop[hidden]{display:none}
+.ms-omni-modal{width:min(920px,100%);max-height:calc(100vh - 90px);display:flex;flex-direction:column;border-radius:18px;
+  background:linear-gradient(180deg,#0e1736 0%,#080d1e 100%);border:1px solid rgba(56,189,248,.38);
+  box-shadow:0 28px 80px rgba(0,0,0,.75),0 0 42px rgba(45,212,191,.14);color:#e6ecff;overflow:hidden;
+  font-family:Geist,Inter,"Pretendard","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+.ms-omni-head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.03)}
+.ms-omni-head input{flex:1;min-width:0;background:transparent;border:0;color:#fff;font:600 16px/1.4 inherit;outline:none}
+.ms-omni-head input::placeholder{color:#7f8eb8}
+.ms-omni-close{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#cbd5e1;border-radius:8px;padding:4px 10px;font:600 12px/1.4 inherit;cursor:pointer}
+.ms-omni-close:hover{background:rgba(255,255,255,.15);color:#fff}
+.ms-omni-cats{display:flex;flex-wrap:wrap;gap:6px;padding:8px 16px;border-bottom:1px solid rgba(255,255,255,.07);background:rgba(4,7,15,.35)}
+.ms-omni-cat{font:600 11px/1.3 inherit;padding:3px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#9fb0db;cursor:pointer}
+.ms-omni-cat.on{color:#041019;background:linear-gradient(135deg,#2dd4bf,#7dd3fc);border-color:transparent}
+.ms-omni-body{flex:1;min-height:220px;overflow-y:auto;padding:12px 16px 16px}
+.ms-omni-quick{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.ms-omni-qlabel{width:100%;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7dd3fc;margin-bottom:2px}
+.ms-omni-chip{font:600 12px/1.3 inherit;padding:5px 11px;border-radius:999px;border:1px solid rgba(167,139,250,.38);background:rgba(167,139,250,.10);color:#e9d5ff;cursor:pointer}
+.ms-omni-chip:hover{background:rgba(167,139,250,.24);color:#fff}
+.ms-omni-list{display:flex;flex-direction:column;gap:6px}
+.ms-omni-hit{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 12px;border-radius:11px;
+  border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025);color:#e6ecff;cursor:pointer;font:inherit;transition:background .15s,border-color .15s}
+.ms-omni-hit:hover,.ms-omni-hit.on{background:rgba(56,189,248,.12);border-color:rgba(56,189,248,.48)}
+.ms-omni-badge{flex:none;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid currentColor}
+.ms-omni-main{flex:1;min-width:0}
+.ms-omni-main b{display:block;font-size:13.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms-omni-main small{display:block;font-size:11.5px;color:#9fb0db;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms-omni-stat{flex:none;font-size:11.5px;font-weight:700;color:#2dd4bf;white-space:nowrap}
+
+.ms-dos-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.10)}
+.ms-dos-back{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#7dd3fc;border-radius:8px;padding:5px 10px;font:600 12px/1.2 inherit;cursor:pointer}
+.ms-dos-back:hover{background:rgba(255,255,255,.12);color:#fff}
+.ms-dos-title{flex:1;min-width:200px}
+.ms-dos-title h2{margin:2px 0;font-size:18px;color:#fff}
+.ms-dos-title p{margin:0;font-size:12.5px;color:#a5b4dc}
+.ms-dos-actions{display:flex;flex-wrap:wrap;gap:8px}
+.ms-dos-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;font:600 12px/1.2 inherit;text-decoration:none!important;border:1px solid rgba(45,212,191,.5);background:rgba(45,212,191,.14);color:#99f6e4!important}
+.ms-dos-btn.minerva{border-color:rgba(167,139,250,.55);background:rgba(167,139,250,.18);color:#e9d5ff!important}
+.ms-dos-btn:hover{filter:brightness(1.15)}
+.ms-dos-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.ms-dos-card{border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.03)}
+.ms-dos-card h3{margin:0 0 7px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#7dd3fc}
+.ms-dos-row{padding:5px 0;border-bottom:1px dashed rgba(255,255,255,.08);font-size:12px;line-height:1.4}
+.ms-dos-row:last-child{border-bottom:0}
+.ms-dos-row a{color:#7dd3fc!important;text-decoration:underline;text-underline-offset:2px}
+.ms-dos-pill{display:inline-block;margin:2px 4px 2px 0;padding:2px 7px;border-radius:999px;font-size:11px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:#e2e8f0;text-decoration:none!important}
+a.ms-dos-pill:hover{border-color:#7dd3fc;color:#fff}
+.ms-dos-preprint{color:#fbbf24;border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.12)}
+.ms-dos-note{margin-top:10px;font-size:11px;color:#8d9bc4}

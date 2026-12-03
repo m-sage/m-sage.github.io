@@ -94,7 +94,8 @@
     var tabs = [["cockpit", ROUTE.cockpit, "◎", t.cockpit, t.cockpitTip], ["story", ROUTE.story, "≡", t.story, t.storyTip],
                 ["lab", ROUTE.module + "?m=insights", "✦", t.lab, t.labTip]];
     el.innerHTML = host + '<div class="ms-suite"><a class="ms-brand" href="' + esc(ROUTE.cockpit) + '"><b>' + NAME + '</b><span class="ms-exp">(' + esc(EXPANSION) + ')</span><span class="ms-tag">' + esc(t.tag) + "</span></a>" +
-      '<div class="ms-nav"><nav class="ms-tabs" aria-label="M-SAGE">' + tabs.map(function (x) {
+      '<div class="ms-nav"><button type="button" id="ms-omni-btn" class="ms-omni-btn" title="' + esc(omniText("btnTip")) + '"><i aria-hidden="true">🔍</i><span>' + esc(omniText("btn")) + '</span><kbd>⌘K</kbd></button>' +
+      '<nav class="ms-tabs" aria-label="M-SAGE">' + tabs.map(function (x) {
         return '<a class="ms-tab' + (x[0] === cur ? " on" : "") + '" href="' + esc(x[1]) + '" title="' + esc(x[4]) + '" aria-label="' + esc(x[3] + " — " + x[4]) + '"' + (x[0] === cur ? ' aria-current="page"' : "") +
           '><i aria-hidden="true">' + x[2] + "</i>" + esc(x[3]) + "</a>"; }).join("") + "</nav>" + commPill() + "</div></div>";
     el.innerHTML += messages(cur);
@@ -480,6 +481,404 @@
     var box = document.getElementById("ms-prov"); if ((e.key === "Escape" || e.key === "Esc") && box && !box.hidden) { e.preventDefault(); closeProv(true); }
   });
   window.addEventListener("resize", function () { var box = document.getElementById("ms-prov"); if (box && !box.hidden && provFrom) place(box, provFrom); });
+  /* ---- 2026-12-02: M-SAGE 2.0 Global Cmd+K Omni-Search & Unified Entity Dossier ---- */
+  var OT = {
+    ko: {
+      btn: "통합 검색", btnTip: "균주 · 질환 · 대사체 · 약물 · 임상 · 기업 · 도구 한 번에 검색 (⌘K 또는 /)",
+      ph: "균주, 질환, 대사체, 약물, 임상(NCT), 기업, 연구자, 도구 검색…",
+      close: "닫기 (Esc)", back: "← 검색 결과로", all: "전체",
+      quick: "추천 인기 검색어 — 클릭 한 번으로 전체 근거·임상·분자 연결 보기",
+      empty: "일치하는 항목이 없습니다. 다른 키워드(예: Akkermansia, Butyrate, IBD, Pembrolizumab)를 입력해 보세요.",
+      openTab: "M-SAGE 해당 탭 열기 →", minerva: "MINERVA에서 심층 분석 ↗",
+      lit: "문헌 합의 · 논쟁", mol: "대사체 · 약물 · 숙주 경로", clin: "임상시험 · FDA 규제",
+      peopleCo: "기업 · 핵심 연구자", papers: "랜드마크 · 최신 프리프린트", methods: "분석 도구 · 공개 코호트 DB",
+      disclaimer: "※ 모든 연결은 329,000+편 논문·ClinicalTrials.gov·openFDA·PubChem·ChEMBL·OpenTargets·Reactome·OpenAlex 공개 데이터 자동 집계입니다 (인과·임상 인증 아님).",
+      cats: {microbe: "미생물", disease: "질환", metabolite: "대사체", drug: "약물/타겟", trial: "임상시험", company: "기업/FDA", researcher: "연구자", landmark: "랜드마크", preprint: "프리프린트", method: "도구/코호트"}
+    },
+    en: {
+      btn: "Search all", btnTip: "Search microbes, diseases, metabolites, drugs, trials, companies, tools (⌘K or /)",
+      ph: "Search microbes, diseases, metabolites, drugs, NCT trials, companies, researchers, tools…",
+      close: "Close (Esc)", back: "← Back to results", all: "All",
+      quick: "Popular cross-domain entities — one click for unified evidence, trials & molecular targets",
+      empty: "No matching records. Try Akkermansia, Butyrate, colitis, pembrolizumab, Rebyota, or QIIME 2.",
+      openTab: "Open in M-SAGE →", minerva: "Deep-Dive in MINERVA ↗",
+      lit: "Literature Consensus & Debate", mol: "Metabolites, Drugs & Host Pathways", clin: "Clinical Trials & openFDA",
+      peopleCo: "Companies & Key Researchers", papers: "Landmark Papers & Preprints", methods: "Bioinformatics Tools & Open Cohorts",
+      disclaimer: "Provisional machine-linked view across 329k+ papers, ClinicalTrials.gov, openFDA, PubChem, ChEMBL, Open Targets, Reactome & OpenAlex (not expert-validated).",
+      cats: {microbe: "Microbe", disease: "Disease", metabolite: "Metabolite", drug: "Drug/Target", trial: "Trial", company: "Company/FDA", researcher: "Researcher", landmark: "Landmark", preprint: "Preprint", method: "Tool/Cohort"}
+    },
+    it: {
+      btn: "Cerca tutto", btnTip: "Cerca microbi, patologie, metaboliti, farmaci, studi clinici, aziende, strumenti (⌘K)",
+      ph: "Cerca microbi, patologie, metaboliti, farmaci, studi NCT, aziende, ricercatori, strumenti…",
+      close: "Chiudi (Esc)", back: "← Torna ai risultati", all: "Tutto",
+      quick: "Entità popolari — un clic per prove, studi clinici e bersagli molecolari",
+      empty: "Nessun risultato. Prova Akkermansia, Butyrate, colitis, pembrolizumab, QIIME 2.",
+      openTab: "Apri in M-SAGE →", minerva: "Analisi in MINERVA ↗",
+      lit: "Consenso e dibattito in letteratura", mol: "Metaboliti, farmaci e vie dell'ospite", clin: "Studi clinici e openFDA",
+      peopleCo: "Aziende e ricercatori chiave", papers: "Articoli fondamentali e preprint", methods: "Strumenti e coorti aperte",
+      disclaimer: "Collegamento automatico provvisorio da fonti pubbliche (non validato da esperti).",
+      cats: {microbe: "Microbo", disease: "Patologia", metabolite: "Metabolita", drug: "Farmaco", trial: "Studio", company: "Azienda/FDA", researcher: "Ricercatore", landmark: "Fondamentale", preprint: "Preprint", method: "Strumento/DB"}
+    },
+    fr: {
+      btn: "Tout chercher", btnTip: "Rechercher microbes, pathologies, métabolites, médicaments, essais, entreprises, outils (⌘K)",
+      ph: "Rechercher microbes, pathologies, métabolites, médicaments, essais NCT, entreprises, chercheurs…",
+      close: "Fermer (Échap)", back: "← Retour aux résultats", all: "Tout",
+      quick: "Entités populaires — un clic pour preuves, essais cliniques et cibles moléculaires",
+      empty: "Aucun résultat. Essayez Akkermansia, Butyrate, colitis, pembrolizumab, QIIME 2.",
+      openTab: "Ouvrir dans M-SAGE →", minerva: "Analyser dans MINERVA ↗",
+      lit: "Consensus et débats scientifiques", mol: "Métabolites, médicaments et voies hôtes", clin: "Essais cliniques et openFDA",
+      peopleCo: "Entreprises et chercheurs clés", papers: "Articles phares et prépublications", methods: "Outils et cohortes ouvertes",
+      disclaimer: "Liaison automatique provisoire à partir de sources publiques (non validée par des experts).",
+      cats: {microbe: "Microbe", disease: "Maladie", metabolite: "Métabolite", drug: "Médicament", trial: "Essai", company: "Entreprise/FDA", researcher: "Chercheur", landmark: "Phare", preprint: "Prépub.", method: "Outil/Base"}
+    }
+  };
+  var CAT_COL = {
+    microbe: "#2dd4bf", disease: "#fbbf24", metabolite: "#a78bfa", drug: "#f472b6",
+    trial: "#38bdf8", company: "#a3e635", researcher: "#5eead4", landmark: "#93c5fd",
+    preprint: "#fcd34d", method: "#c084fc"
+  };
+  function omniText(k) { var o = OT[lang()] || OT.en; return o[k] != null ? o[k] : OT.en[k]; }
+  var omniIdx = null, omniSig = "";
+  function dataSig() {
+    var D = window.MSAGE_DATA, I = window.MSAGE_INSIGHTS, IN = window.MSAGE_INDUSTRY,
+        MO = window.MSAGE_MOLECULAR, PR = window.MSAGE_PREPRINTS, ME = window.MSAGE_METHODS;
+    return [D && D.as_of, I && I.as_of, IN && IN.sha256, MO && MO.sha256, PR && PR.sha256, ME && ME.sha256].join("|");
+  }
+  function buildOmniIndex() {
+    var sig = dataSig();
+    if (omniIdx && omniSig === sig) return omniIdx;
+    omniSig = sig;
+    var items = [], seen = {};
+    function push(cat, id, title, sub, stat, searchExtra, href, raw, tokens) {
+      var k = cat + ":" + id;
+      if (seen[k]) return;
+      seen[k] = true;
+      var blob = [title, sub, searchExtra, (tokens || []).join(" ")].join(" ").toLowerCase();
+      items.push({cat: cat, id: id, title: title, sub: sub || "", stat: stat || "", href: href || "", blob: blob, raw: raw || {}, tokens: tokens || [title]});
+    }
+    var I = SUITE.insights || window.MSAGE_INSIGHTS || {};
+    var D = window.MSAGE_DATA || {};
+    var IN = window.MSAGE_INDUSTRY || {};
+    var MO = window.MSAGE_MOLECULAR || {};
+    var PR = window.MSAGE_PREPRINTS || {};
+    var ME = window.MSAGE_METHODS || {};
+
+    var microbeCounts = {};
+    (I.consensus || []).forEach(function (c) {
+      if (!c || !c.taxon) return;
+      microbeCounts[c.taxon] = (microbeCounts[c.taxon] || 0) + (c.papers || 0);
+    });
+    Object.keys(microbeCounts).sort(function (a, b) { return microbeCounts[b] - microbeCounts[a]; }).slice(0, 120).forEach(function (tx) {
+      var ex = (I.consensus || []).filter(function (c) { return c.taxon === tx; }).slice(0, 3).map(function (c) { return c.disease_label || c.disease; }).join(", ");
+      push("microbe", tx, tx, ex, microbeCounts[tx] + " papers", ex, ROUTE.module + "?m=insights#g=evidence&t=consensus", {taxon: tx}, [tx, tx.split(" ")[0]]);
+    });
+    (D.diseases || []).forEach(function (d) {
+      if (!d || !d.id) return;
+      var ttl = lang() === "ko" ? (d.label || d.name || d.id) : (d.name || d.label || d.id);
+      push("disease", d.id, ttl, [d.id, d.label, d.name].filter(Boolean).join(" · "), (d.papers || 0).toLocaleString() + " papers", d.label + " " + (d.name || ""), ROUTE.module + "?m=insights#g=clinic&t=clinic", d, [d.id, d.name || "", d.label || ""]);
+    });
+    (MO.metabolites || []).forEach(function (m) {
+      var ttl = lang() === "ko" && m.label_ko ? m.name + " (" + m.label_ko + ")" : m.name;
+      push("metabolite", m.id, ttl, m.class + (m.pubchem_cid ? " · CID " + m.pubchem_cid : ""), (m.papers_total || 0).toLocaleString() + " papers", m.label_ko + " " + (m.formula || ""), ROUTE.module + "?m=insights#g=evidence&t=mol", m, [m.name.split(" (")[0], m.id.replace(/_/g, " ")]);
+    });
+    (MO.drugs || []).forEach(function (dr) {
+      var ttl = lang() === "ko" && dr.label_ko ? dr.name + " (" + dr.label_ko + ")" : dr.name;
+      push("drug", dr.id, ttl, dr.class + (dr.chembl_id ? " · " + dr.chembl_id : ""), (dr.papers_total || 0).toLocaleString() + " papers", dr.label_ko + " " + (dr.mechanisms || []).join(" "), ROUTE.module + "?m=insights#g=evidence&t=mol", dr, [dr.name.split(" (")[0]]);
+    });
+    (MO.host_receptors || []).forEach(function (hr) {
+      push("drug", "rec_" + hr.symbol, hr.symbol + " — " + hr.name, "Host receptor · Ligands: " + hr.microbial_ligands, (hr.associated_diseases_count || 0) + " OT diseases", hr.microbial_ligands + " " + (hr.ensembl_id || ""), ROUTE.module + "?m=insights#g=evidence&t=mol", hr, [hr.symbol, hr.microbial_ligands.split(",")[0]]);
+    });
+    (IN.recruiting_trials || []).forEach(function (t) {
+      push("trial", t.nct, t.nct + " · " + t.title, t.sponsor + " · " + (t.status || "") + " · " + (t.phase || []).join("/"), t.status === "RECRUITING" ? "RECRUITING" : t.status, (t.modalities || []).join(" ") + " " + (t.diseases || []).join(" "), t.url, t, [t.nct, t.sponsor.split(" ")[0]]);
+    });
+    (IN.fda_milestones || []).forEach(function (f) {
+      push("company", "fda_" + f.application_or_ndc, f.brand_name + " (" + f.application_or_ndc + ")", "FDA Approved · " + f.sponsor + " · " + f.approval_or_marketing_date, f.route || "FDA BLA", f.generic_name + " " + f.indication_summary, ROUTE.module + "?m=insights#g=clinic&t=clinic", f, [f.brand_name, f.application_or_ndc, f.sponsor]);
+    });
+    (IN.top_companies || []).forEach(function (c) {
+      push("company", c.company_id || c.canonical_name, c.canonical_name, c.country + " · " + c.sector + " · Phase: " + c.ctgov_highest_phase, c.ctgov_active_trials + " active / " + c.corpus_papers + " p", (c.key_interventions || []).map(function (x) { return x.name; }).join(" "), ROUTE.module + "?m=insights#g=clinic&t=clinic", c, [c.canonical_name.split(" ")[0], c.canonical_name]);
+    });
+    (D.researchers || []).slice(0, 80).forEach(function (r) {
+      if (!r || !r.name) return;
+      push("researcher", r.id || r.name, r.name, (r.institution || "") + (r.country ? " · " + r.country : ""), (r.papers || 0) + " papers", r.institution || "", ROUTE.module + "?m=people", r, [r.name]);
+    });
+    (((I.salient_papers || {}).papers) || ((I.salient_papers || {}).items) || []).slice(0, 80).forEach(function (p) {
+      if (!p || !p.title) return;
+      push("landmark", p.pmid || p.id || p.title, p.title, (p.journal || "") + (p.year ? " (" + p.year + ")" : "") + (p.pmid ? " · PMID " + p.pmid : ""), (p.citations ? p.citations.toLocaleString() + " cites" : "Landmark"), p.role || "", ROUTE.module + "?m=insights#g=highlights&t=landmark", p, [p.pmid || "", p.title.split(" ").slice(0, 3).join(" ")]);
+    });
+    (PR.items || []).forEach(function (pr) {
+      push("preprint", pr.doi || pr.title, pr.title, pr.server + " · " + pr.date + " · " + (pr.matched_topics || []).join(", "), "PREPRINT", pr.abstract_snippet || "", ROUTE.module + "?m=insights#g=highlights&t=news", pr, [pr.doi || "", pr.server]);
+    });
+    (ME.tools || []).forEach(function (tl) {
+      push("method", "tool_" + tl.id, tl.name, tl.category + " · " + (tl.landmark_year || "") + " · Citations: " + ((tl.openalex_citations || 0).toLocaleString()), (tl.papers_total || 0).toLocaleString() + " papers", tl.label_ko + " " + (tl.canonical_doi || ""), ROUTE.module + "?m=insights#g=trends&t=methods", tl, [tl.name.split(" ")[0], tl.id]);
+    });
+    (ME.resources || []).forEach(function (rs) {
+      push("method", "res_" + rs.id, rs.name, "Open Resource · " + rs.category + " · Citations: " + ((rs.openalex_citations || 0).toLocaleString()), (rs.papers_total || 0).toLocaleString() + " papers", rs.label_ko + " " + (rs.canonical_doi || ""), ROUTE.module + "?m=insights#g=trends&t=methods", rs, [rs.name.split(" ")[0], rs.id]);
+    });
+    omniIdx = items;
+    return items;
+  }
+
+  var omniState = {open: false, query: "", cat: "all", selIdx: 0, dossier: null, from: null};
+  var QUICK_CHIPS = ["Akkermansia", "Butyrate", "Ulcerative colitis", "Pembrolizumab", "Semaglutide", "Rebyota", "QIIME 2", "FFAR2", "Seres Therapeutics"];
+
+  function ensureOmniModal() {
+    var bd = document.getElementById("ms-omni-backdrop");
+    if (bd) return bd;
+    bd = document.createElement("div");
+    bd.id = "ms-omni-backdrop";
+    bd.className = "ms-omni-backdrop";
+    bd.hidden = true;
+    bd.setAttribute("role", "dialog");
+    bd.setAttribute("aria-modal", "true");
+    bd.innerHTML = '<div class="ms-omni-modal">' +
+      '<div class="ms-omni-head"><span aria-hidden="true">🔍</span>' +
+      '<input id="ms-omni-input" type="search" autocomplete="off" spellcheck="false">' +
+      '<button type="button" id="ms-omni-close" class="ms-omni-close"></button></div>' +
+      '<div id="ms-omni-cats" class="ms-omni-cats"></div>' +
+      '<div id="ms-omni-body" class="ms-omni-body"></div>' +
+      '</div>';
+    document.body.appendChild(bd);
+    bd.addEventListener("click", function (e) { if (e.target === bd) closeOmni(); });
+    document.getElementById("ms-omni-close").addEventListener("click", closeOmni);
+    var inp = document.getElementById("ms-omni-input");
+    inp.addEventListener("input", function () {
+      omniState.query = inp.value;
+      omniState.dossier = null;
+      omniState.selIdx = 0;
+      renderOmniBody();
+    });
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") { e.preventDefault(); omniState.selIdx++; renderOmniBody(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); omniState.selIdx = Math.max(0, omniState.selIdx - 1); renderOmniBody(); }
+      else if (e.key === "Enter" && !omniState.dossier) {
+        var active = document.querySelector("#ms-omni-body .ms-omni-hit.on");
+        if (active) { e.preventDefault(); active.click(); }
+      }
+    });
+    return bd;
+  }
+
+  function omniFilterHits() {
+    var idx = buildOmniIndex(), q = omniState.query.trim().toLowerCase(), cat = omniState.cat;
+    var terms = q ? q.split(/\s+/).filter(Boolean) : [];
+    var out = [];
+    for (var i = 0; i < idx.length; i++) {
+      var it = idx[i];
+      if (cat !== "all" && it.cat !== cat) continue;
+      if (!terms.length) {
+        out.push({item: it, score: 1});
+      } else {
+        var ok = true;
+        for (var j = 0; j < terms.length; j++) { if (it.blob.indexOf(terms[j]) < 0) { ok = false; break; } }
+        if (!ok) continue;
+        var sc = it.title.toLowerCase().indexOf(q) === 0 ? 100 : (it.title.toLowerCase().indexOf(terms[0]) >= 0 ? 50 : 10);
+        out.push({item: it, score: sc});
+      }
+    }
+    if (terms.length) out.sort(function (a, b) { return b.score - a.score; });
+    return out.slice(0, 45).map(function (x) { return x.item; });
+  }
+
+  function renderOmniDossier(item) {
+    var I = SUITE.insights || window.MSAGE_INSIGHTS || {};
+    var IN = window.MSAGE_INDUSTRY || {};
+    var MO = window.MSAGE_MOLECULAR || {};
+    var PR = window.MSAGE_PREPRINTS || {};
+    var ME = window.MSAGE_METHODS || {};
+    var D = window.MSAGE_DATA || {};
+    var cats = omniText("cats");
+    var tok = [];
+    (item.tokens || [item.title]).forEach(function (x) {
+      String(x || "").toLowerCase().split(/[\s,/·()]+/).forEach(function (w) {
+        if (w.length >= 3 && ["the", "and", "for", "with", "disease", "acid"].indexOf(w) < 0 && tok.indexOf(w) < 0) tok.push(w);
+      });
+    });
+    if (!tok.length) tok = [item.title.toLowerCase()];
+    function hits(txt) {
+      var s = String(txt || "").toLowerCase();
+      for (var i = 0; i < tok.length; i++) { if (s.indexOf(tok[i]) >= 0) return true; }
+      return false;
+    }
+
+    var consMatches = (I.consensus || []).filter(function (c) { return hits(c.taxon + " " + c.disease + " " + (c.disease_label || "")); }).slice(0, 5);
+    var molMatches = (MO.metabolites || []).concat(MO.drugs || []).filter(function (m) {
+      return hits(m.name + " " + (m.label_ko || "") + " " + (m.top_diseases || []).map(function (x) { return x.id; }).join(" ") + " " + (m.linked_taxa || []).map(function (x) { return x.taxon; }).join(" "));
+    }).slice(0, 5);
+    var trialMatches = (IN.recruiting_trials || []).filter(function (t) { return hits(t.title + " " + t.sponsor + " " + (t.diseases || []).join(" ") + " " + (t.modalities || []).join(" ")); }).slice(0, 5);
+    var fdaMatches = (IN.fda_milestones || []).filter(function (f) { return hits(f.brand_name + " " + f.sponsor + " " + f.indication_summary + " " + f.application_or_ndc); }).slice(0, 3);
+    var compMatches = (IN.top_companies || []).filter(function (c) { return hits(c.canonical_name + " " + (c.top_diseases || []).map(function (x) { return x.name; }).join(" ") + " " + (c.key_interventions || []).map(function (x) { return x.name; }).join(" ")); }).slice(0, 4);
+    var resMatches = (D.researchers || []).filter(function (r) { return hits(r.name + " " + (r.institution || "") + " " + (r.latest_title || "")); }).slice(0, 4);
+    var prMatches = (PR.items || []).filter(function (p) { return hits(p.title + " " + p.abstract_snippet + " " + (p.matched_diseases || []).join(" ")); }).slice(0, 4);
+    var methMatches = (ME.tools || []).concat(ME.resources || []).filter(function (m) { return hits(m.name + " " + m.category + " " + (m.landmark_title || "")); }).slice(0, 4);
+
+    var r = item.raw || {};
+    var extPills = [];
+    if (r.pubchem_url) extPills.push('<a class="ms-dos-pill" href="' + esc(r.pubchem_url) + '" target="_blank" rel="noopener">PubChem CID ' + esc(r.pubchem_cid) + ' ↗</a>');
+    if (r.chembl_url) extPills.push('<a class="ms-dos-pill" href="' + esc(r.chembl_url) + '" target="_blank" rel="noopener">ChEMBL ' + esc(r.chembl_id) + ' ↗</a>');
+    if (r.opentargets_url) extPills.push('<a class="ms-dos-pill" href="' + esc(r.opentargets_url) + '" target="_blank" rel="noopener">Open Targets ↗</a>');
+    (r.reactome_pathways || []).forEach(function (rw) { extPills.push('<a class="ms-dos-pill" href="' + esc(rw.url) + '" target="_blank" rel="noopener">Reactome: ' + esc(rw.name.slice(0, 34)) + ' ↗</a>'); });
+    if (r.doi_url) extPills.push('<a class="ms-dos-pill" href="' + esc(r.doi_url) + '" target="_blank" rel="noopener">DOI ↗</a>');
+    if (r.official_url) extPills.push('<a class="ms-dos-pill" href="' + esc(r.official_url) + '" target="_blank" rel="noopener">Portal ↗</a>');
+    (r.top_pmids || []).forEach(function (pm) { extPills.push('<a class="ms-dos-pill" href="' + esc(pm.url) + '" target="_blank" rel="noopener">PMID ' + esc(pm.pmid) + ' ↗</a>'); });
+
+    var primaryHref = item.href || (ROUTE.module + "?m=insights");
+    var html = '<div class="ms-dos-top">' +
+      '<button type="button" id="ms-dos-back" class="ms-dos-back">' + esc(omniText("back")) + '</button>' +
+      '<div class="ms-dos-title"><span class="ms-omni-badge" style="color:' + (CAT_COL[item.cat] || "#7dd3fc") + '">' + esc(cats[item.cat] || item.cat) + '</span>' +
+      '<h2>' + esc(item.title) + '</h2><p>' + esc(item.sub) + (item.stat ? " · " + esc(item.stat) : "") + '</p></div>' +
+      '<div class="ms-dos-actions">' +
+      (primaryHref ? '<a class="ms-dos-btn" href="' + esc(primaryHref) + '"' + (/^http/.test(primaryHref) ? ' target="_blank" rel="noopener"' : '') + '>' + esc(omniText("openTab")) + '</a>' : '') +
+      '<a class="ms-dos-btn minerva" href="https://minervabio.org/analysis" target="_blank" rel="noopener">' + esc(omniText("minerva")) + '</a>' +
+      '</div></div>';
+
+    if (extPills.length) html += '<div style="margin-bottom:10px">' + extPills.join("") + '</div>';
+
+    html += '<div class="ms-dos-grid">';
+    if (consMatches.length) {
+      html += '<div class="ms-dos-card"><h3>' + esc(omniText("lit")) + '</h3>' +
+        consMatches.map(function (c) {
+          var dir = (c.score || 0) >= 0 ? "▲" : "▼";
+          return '<div class="ms-dos-row"><i>' + esc(c.taxon) + '</i> ' + dir + ' <b>' + esc(c.disease_label || c.disease) + '</b> <small>(' + (c.papers || 0) + ' papers)</small></div>';
+        }).join("") + '</div>';
+    }
+    if (molMatches.length) {
+      html += '<div class="ms-dos-card"><h3>' + esc(omniText("mol")) + '</h3>' +
+        molMatches.map(function (m) {
+          return '<div class="ms-dos-row"><b>' + esc(m.name) + '</b> <small>(' + esc(m.class) + ' · ' + (m.papers_total || 0) + 'p)</small><br>' +
+            (m.pubchem_url ? '<a href="' + esc(m.pubchem_url) + '" target="_blank" rel="noopener">PubChem</a> · ' : '') +
+            (m.chembl_url ? '<a href="' + esc(m.chembl_url) + '" target="_blank" rel="noopener">ChEMBL</a> · ' : '') +
+            (m.opentargets_url ? '<a href="' + esc(m.opentargets_url) + '" target="_blank" rel="noopener">OpenTargets</a>' : '') + '</div>';
+        }).join("") + '</div>';
+    }
+    if (trialMatches.length || fdaMatches.length) {
+      html += '<div class="ms-dos-card"><h3>' + esc(omniText("clin")) + '</h3>' +
+        fdaMatches.map(function (f) {
+          return '<div class="ms-dos-row"><span class="ms-dos-pill" style="color:#a3e635;border-color:#a3e635">FDA ' + esc(f.application_or_ndc) + '</span> <b>' + esc(f.brand_name) + '</b> (' + esc(f.sponsor) + ')</div>';
+        }).join("") +
+        trialMatches.map(function (t) {
+          return '<div class="ms-dos-row"><a href="' + esc(t.url) + '" target="_blank" rel="noopener">' + esc(t.nct) + ' ↗</a> <b>' + esc(t.status) + '</b> · ' + esc(t.title.slice(0, 75)) + '<br><small>' + esc(t.sponsor) + '</small></div>';
+        }).join("") + '</div>';
+    }
+    if (compMatches.length || resMatches.length) {
+      html += '<div class="ms-dos-card"><h3>' + esc(omniText("peopleCo")) + '</h3>' +
+        compMatches.map(function (c) {
+          return '<div class="ms-dos-row"><b>' + esc(c.canonical_name) + '</b> <small>(' + esc(c.country) + ' · ' + c.ctgov_active_trials + ' active trials, ' + c.corpus_papers + 'p)</small></div>';
+        }).join("") +
+        resMatches.map(function (rs) {
+          return '<div class="ms-dos-row"><b>' + esc(rs.name) + '</b> <small>(' + esc(rs.institution || "") + ' · ' + (rs.papers || 0) + 'p)</small></div>';
+        }).join("") + '</div>';
+    }
+    if (prMatches.length) {
+      html += '<div class="ms-dos-card"><h3>' + esc(omniText("papers")) + '</h3>' +
+        prMatches.map(function (p) {
+          return '<div class="ms-dos-row"><span class="ms-dos-pill ms-dos-preprint">PREPRINT</span> <a href="' + esc(p.url) + '" target="_blank" rel="noopener">' + esc(p.title.slice(0, 82)) + ' ↗</a> <small>(' + esc(p.server) + ' · ' + esc(p.date) + ')</small></div>';
+        }).join("") + '</div>';
+    }
+    if (methMatches.length) {
+      html += '<div class="ms-dos-card"><h3>' + esc(omniText("methods")) + '</h3>' +
+        methMatches.map(function (m) {
+          return '<div class="ms-dos-row"><b>' + esc(m.name) + '</b> <small>(' + (m.papers_total || 0) + ' mentions · ' + (m.openalex_citations || 0).toLocaleString() + ' cites)</small>' +
+            (m.doi_url ? ' <a href="' + esc(m.doi_url) + '" target="_blank" rel="noopener">DOI ↗</a>' : '') + '</div>';
+        }).join("") + '</div>';
+    }
+    html += '</div><p class="ms-dos-note">' + esc(omniText("disclaimer")) + '</p>';
+    return html;
+  }
+
+  function renderOmniBody() {
+    var inp = document.getElementById("ms-omni-input");
+    var catsEl = document.getElementById("ms-omni-cats");
+    var bodyEl = document.getElementById("ms-omni-body");
+    var clsBtn = document.getElementById("ms-omni-close");
+    if (!inp || !catsEl || !bodyEl) return;
+    inp.placeholder = omniText("ph");
+    clsBtn.textContent = omniText("close");
+    var catsMap = omniText("cats");
+    var catKeys = ["all", "microbe", "disease", "metabolite", "drug", "trial", "company", "researcher", "landmark", "preprint", "method"];
+    catsEl.innerHTML = catKeys.map(function (ck) {
+      return '<button type="button" class="ms-omni-cat' + (omniState.cat === ck ? " on" : "") + '" data-cat="' + ck + '">' +
+        esc(ck === "all" ? omniText("all") : (catsMap[ck] || ck)) + '</button>';
+    }).join("");
+    Array.prototype.forEach.call(catsEl.querySelectorAll(".ms-omni-cat"), function (b) {
+      b.onclick = function () { omniState.cat = b.getAttribute("data-cat"); omniState.dossier = null; omniState.selIdx = 0; renderOmniBody(); };
+    });
+
+    if (omniState.dossier) {
+      catsEl.hidden = true;
+      bodyEl.innerHTML = renderOmniDossier(omniState.dossier);
+      var back = document.getElementById("ms-dos-back");
+      if (back) back.onclick = function () { omniState.dossier = null; renderOmniBody(); inp.focus(); };
+      return;
+    }
+    catsEl.hidden = false;
+
+    var hits = omniFilterHits();
+    if (omniState.selIdx >= hits.length) omniState.selIdx = Math.max(0, hits.length - 1);
+
+    var qhtml = "";
+    if (!omniState.query.trim()) {
+      qhtml = '<div class="ms-omni-quick"><div class="ms-omni-qlabel">' + esc(omniText("quick")) + '</div>' +
+        QUICK_CHIPS.map(function (ch) { return '<button type="button" class="ms-omni-chip" data-q="' + esc(ch) + '">' + esc(ch) + '</button>'; }).join("") +
+        '</div>';
+    }
+    var listHtml = hits.length
+      ? '<div class="ms-omni-list">' + hits.map(function (h, i) {
+          return '<button type="button" class="ms-omni-hit' + (i === omniState.selIdx ? " on" : "") + '" data-i="' + i + '">' +
+            '<span class="ms-omni-badge" style="color:' + (CAT_COL[h.cat] || "#7dd3fc") + '">' + esc(catsMap[h.cat] || h.cat) + '</span>' +
+            '<span class="ms-omni-main"><b>' + esc(h.title) + '</b><small>' + esc(h.sub) + '</small></span>' +
+            '<span class="ms-omni-stat">' + esc(h.stat) + '</span></button>';
+        }).join("") + '</div>'
+      : '<p style="color:#9fb0db;font-size:13px;padding:12px 4px">' + esc(omniText("empty")) + '</p>';
+    bodyEl.innerHTML = qhtml + listHtml;
+
+    Array.prototype.forEach.call(bodyEl.querySelectorAll(".ms-omni-chip"), function (c) {
+      c.onclick = function () { inp.value = c.getAttribute("data-q"); omniState.query = inp.value; omniState.selIdx = 0; renderOmniBody(); inp.focus(); };
+    });
+    Array.prototype.forEach.call(bodyEl.querySelectorAll(".ms-omni-hit"), function (btn, idx) {
+      btn.onclick = function () { omniState.dossier = hits[idx]; renderOmniBody(); };
+    });
+  }
+
+  function openOmni(initialQuery) {
+    var bd = ensureOmniModal();
+    omniState.from = document.activeElement;
+    omniState.open = true;
+    omniState.dossier = null;
+    omniState.cat = "all";
+    if (typeof initialQuery === "string") omniState.query = initialQuery;
+    var inp = document.getElementById("ms-omni-input");
+    if (inp) inp.value = omniState.query;
+    renderOmniBody();
+    bd.hidden = false;
+    setTimeout(function () { if (inp) inp.focus(); }, 20);
+  }
+  function closeOmni() {
+    var bd = document.getElementById("ms-omni-backdrop");
+    if (!bd || bd.hidden) return;
+    bd.hidden = true;
+    omniState.open = false;
+    if (omniState.from && omniState.from.focus) try { omniState.from.focus(); } catch (e) {}
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("#ms-omni-btn, [data-ms-omni]");
+    if (b) { e.preventDefault(); openOmni(b.getAttribute("data-ms-omni") || undefined); }
+  });
+  document.addEventListener("keydown", function (e) {
+    var k = (e.key || "").toLowerCase();
+    var isInput = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "");
+    if (((e.metaKey || e.ctrlKey) && k === "k") || (k === "/" && !isInput && !omniState.open)) {
+      e.preventDefault();
+      if (omniState.open) closeOmni(); else openOmni();
+      return;
+    }
+    if ((e.key === "Escape" || e.key === "Esc") && omniState.open) {
+      e.preventDefault();
+      if (omniState.dossier) { omniState.dossier = null; renderOmniBody(); }
+      else closeOmni();
+    }
+  });
+
+  SUITE.openSearch = openOmni;
   SUITE.render = render; SUITE.help = openHelp; SUITE.closeHelp = closeHelp; SUITE.provenance = provenance; SUITE.closeProvenance = closeProv;
   SUITE.community = community; SUITE.communityLink = communityLink; SUITE.communityText = function (k) { return ct(k); }; SUITE.communityIcon = BUBBLE;
   SUITE.discuss = discuss; SUITE.discussText = discussText; SUITE.toast = toast;

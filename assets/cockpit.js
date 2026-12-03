@@ -127,7 +127,14 @@ const P = {
         pro: ["launchd 감독자 하위 작업 상태, 최근 수집 이벤트(막대), 회귀 검증 상태", "launchd supervisor child status, recent collection events (bars), regression state"]},
     q: {eli10: ["초록은 잘 일하는 중, 노랑은 조심, 빨강은 멈춤이에요.", "Green = working, yellow = careful, red = stopped."],
         eli20: ["수집·판독·지식 그래프·Neo4j·MINERVA 사본 같은 작업이 각각 정상인지 보여 줍니다. 노랑은 주의, 빨강은 멈춤.", "Shows whether collection, reading, the knowledge graph, Neo4j and the MINERVA copy are healthy. Yellow = caution, red = stopped."],
-        pro: ["상태는 각 작업의 최신 상태 파일과 이벤트 나이로 판정합니다.", "State is derived from each job's latest status file and event age."]}}};
+        pro: ["상태는 각 작업의 최신 상태 파일과 이벤트 나이로 판정합니다.", "State is derived from each job's latest status file and event age."]}},
+  industry: {t: ["산업계 · 임상 파이프라인 레이더", "Industry & clinical pipeline radar"],
+    s: {eli10: ["제약회사와 바이오 기업이 지금 어떤 병의 약과 유산균을 시험하고 있는지", "Which diseases pharma and biotech companies are testing treatments for"],
+        eli20: ["ClinicalTrials.gov 산업계 임상시험 · 기업 논문 · 학계-임상 전환 공백 · FDA 승인 마일스톤", "ClinicalTrials.gov industry trials, corporate papers, translation gaps & openFDA milestones"],
+        pro: ["industry-radar-1: ClinicalTrials.gov API v2 + Europe PMC/PubMed 기업 소속 + openFDA 약물/NDC 기록 (기계 집계)", "industry-radar-1: ClinicalTrials.gov API v2 + Europe PMC corporate affiliations + openFDA drug/NDC records (machine-aggregated)"]},
+    q: {eli10: ["회사가 만든 약이나 유산균이 임상시험에서 잘 진행되는지 멈췄는지 보여 줘요.", "Shows whether company-sponsored microbiome trials are active or stopped."],
+        eli20: ["학계 논문이 많은 질환과 실제 제약·바이오텍 임상시험이 진행 중인 질환을 나란히 비교합니다.", "Compares academic research volume with active and terminated industry clinical trials across diseases."],
+        pro: ["공개 메타데이터 자동 집계이며 전문가 과학 검증 전입니다. 개인 연락처는 포함되지 않습니다.", "Automated public metadata aggregation; not expert-validated. No personal contact data included."]}}};
 const G = {
   papers: {t: ["모은 논문", "Papers collected"], q: {eli10: ["지금까지 모은 마이크로바이옴 논문 수예요.", "How many microbiome papers we've gathered."], eli20: ["Europe PMC에서 모은 인체 마이크로바이옴 논문 수", "Human-microbiome papers collected from Europe PMC"], pro: ["Europe PMC 질의 결과의 고유 publication_id 수(중복 제거)", "Unique publication_ids from Europe PMC queries (deduplicated)"]}},
   read: {t: ["AI가 읽은 논문 / 시간", "Papers read by AI / hour"], q: {eli10: ["AI가 한 시간에 읽은 논문 수예요.", "Papers the AI read in the last hour."], eli20: ["AI가 지난 1시간 동안 처음으로 읽고 원문 문장과 대조해 통과시킨 고유 논문 수 (다시 읽은 논문 제외)", "Unique papers first read and checked against the source in the last hour (re-reads excluded)"], pro: ["지난 1시간에 첫 accepted 판독이 생긴 고유 publication_id 수", "Unique publication_ids whose first accepted reading finished in the last hour"]}},
@@ -142,9 +149,76 @@ const UI = {
                eli20: ["AI가 자동으로 읽은 잠정 결과입니다 · 논문 수와 관심은 효과나 인과의 증거가 아닙니다 · 전문가 검증 전", "Provisional results read automatically by AI · paper counts and attention are not evidence of effect or causation · not expert-validated"],
                pro: ["초록 수준 기계 추출 · scientific_accuracy_validated = false · 수집 표본은 월별 상한·최근 편향", "Abstract-level machine extraction · scientific_accuracy_validated = false · sample has monthly caps and recency bias"]},
   story: ["이야기로 ↓", "Story ↓"], source: ["원문 ↗", "Source ↗"]};
+function renderPersonas() {
+  const box = $("pgrid");
+  if (!box) return;
+  const mol = window.MSAGE_MOLECULAR || {};
+  const ind = window.MSAGE_INDUSTRY || {};
+  const pre = window.MSAGE_PREPRINTS || {};
+  const met = window.MSAGE_METHODS || {};
+  const recCnt = (ind.recruiting_trials || []).length;
+  const molCnt = ((mol.metabolites || []).length + (mol.drugs || []).length);
+  const preCnt = (pre.items || []).length;
+  const toolCnt = ((met.tools || []).length + (met.resources || []).length);
+  const cards = [
+    {
+      ico: "🔬", col: "#2dd4bf", k: K("연구자 트랙", "Academic Researcher", "Ricercatore accademico", "Chercheur académique"),
+      h: K("합의 · 논쟁 · 도구 · 프리프린트", "Consensus, Debate, Tools & Preprints"),
+      p: K("32.9만 편 문헌 합의, 모순 원인 규명, QIIME2 등 도구 채택 추이와 최신 프리프린트까지 한눈에.",
+           "Literature consensus, resolved contradictions, tool adoption trends & latest 30-day preprints."),
+      links: [
+        {t: K("지식 그래프 →", "Insight Lab →"), href: labHref("insights#g=highlights&t=disc"), pri: true},
+        {t: K(`도구·DB (${toolCnt || 40})`, `Tools & DBs (${toolCnt || 40})`), href: labHref("insights#g=trends&t=methods")},
+        {t: K(`프리프린트 (${preCnt || "30d"})`, `Preprints (${preCnt || "30d"})`), href: labHref("insights#g=highlights&t=news")}
+      ]
+    },
+    {
+      ico: "🧬", col: "#a78bfa", k: K("제약 · 바이오텍 R&D", "Pharma & Biotech R&D", "R&S Pharma & Biotech", "R&D Pharma & Biotech"),
+      h: K("임상 · 대사체 · 약물 · FDA · 브리프", "Trials, Metabolites, FDA & Deep-Dive Briefs"),
+      p: K("모집 중 임상, Rebyota·VOWST·510(k) 규제, 대사체·약물 타겟(PubChem·OpenTargets) 및 적응증 리포트.",
+           "Recruiting trial finder, openFDA BLA/510(k), metabolite-drug targets & deep-dive evidence briefs."),
+      links: [
+        {t: K(`모집 임상 (${recCnt || 250}) →`, `Recruiting Trials (${recCnt || 250}) →`), href: labHref("insights#g=clinic&t=clinic"), pri: true},
+        {t: K(`대사체·약물 (${molCnt || 60})`, `Metabolites & Drugs (${molCnt || 60})`), href: labHref("insights#g=evidence&t=mol")},
+        {t: K("산업 브리프 3종", "3 Deep-Dive Briefs"), href: labHref("insights#g=clinic&t=clinic")}
+      ]
+    },
+    {
+      ico: "🩺", col: "#38bdf8", k: K("임상의 · 일반인 (ELI10)", "Clinician & Public (ELI10)", "Clinici & Pubblico", "Cliniciens & Public"),
+      h: K("쉬운 이야기 & FDA 승인 · 모집 임상", "Plain-Language Story & Approved Therapies"),
+      p: K("어려운 전문 용어 없이 스토리텔링으로 이해하고, 현재 환자 모집 중인 임상시험과 FDA 승인 치료제를 확인하세요.",
+           "Understand key microbiome findings in plain language and inspect FDA approvals & active clinical studies."),
+      links: [
+        {t: K("쉬운 이야기 (ELI10) →", "Read ELI10 Story →"), href: ROUTE.story + "?level=eli10", pri: true},
+        {t: K("FDA 승인·모집 임상", "FDA & Recruiting Trials"), href: labHref("insights#g=clinic&t=clinic")}
+      ]
+    },
+    {
+      ico: "🔍", col: "#fbbf24", k: K("만능 통합 검색 (⌘K)", "Universal Omni-Search (⌘K)", "Ricerca Universale (⌘K)", "Recherche Globale (⌘K)"),
+      h: K("균주 · 질환 · 대사체 · 약물 · 기업 도시에", "Instant Unified Dossier Across All Databases"),
+      p: K("궁금한 이름 하나만 치면 문헌·임상·FDA·분자타겟·연구자·기업 정보를 한 화면 카드로 묶어 드립니다.",
+           "Type any microbe, condition, metabolite, drug, NCT ID, or company for one-stop linked evidence."),
+      links: [
+        {t: "Akkermansia", search: "Akkermansia", pri: true},
+        {t: "Butyrate", search: "Butyrate"},
+        {t: "Pembrolizumab", search: "Pembrolizumab"},
+        {t: "IBD", search: "Ulcerative colitis"}
+      ]
+    }
+  ];
+  box.innerHTML = cards.map(c => `<div class="pcard" style="--pc:${c.col}">
+    <div class="pcard-top"><span class="pcard-ico" aria-hidden="true">${c.ico}</span><span class="pcard-k">${esc(c.k)}</span></div>
+    <h3>${esc(c.h)}</h3><p>${esc(c.p)}</p>
+    <div class="pcard-links">${c.links.map(l => l.search
+      ? `<button type="button" class="pcard-pill${l.pri ? " pri" : ""}" data-ms-omni="${esc(l.search)}">${esc(l.t)}</button>`
+      : `<a class="pcard-pill${l.pri ? " pri" : ""}" href="${esc(l.href)}">${esc(l.t)}</a>`).join("")}</div>
+  </div>`).join("");
+}
+
 function applyText() {
   document.documentElement.lang = lang;
   document.title = FULL_NAME + " · " + K("조종석 · 마이크로바이옴 연구 실시간", "Cockpit · live microbiome research", "Cruscotto · ricerca sul microbioma in tempo reale", "Tableau de bord · la recherche sur le microbiome en direct");
+  renderPersonas();
   Object.entries(P).forEach(([cls, d]) => { const ph = document.querySelector("." + cls + " .ph"); if (!ph) return;
     ph.querySelector("b").textContent = K(...d.t); ph.querySelector("span").textContent = V(d.s); ph.querySelector(".q").dataset.tip = V(d.q);
     ph.querySelectorAll(".pl a").forEach(a => { const x = XLINK[a.dataset.to]; a.textContent = K(...x.t); a.title = K(...x.tip); a.setAttribute("aria-label", K(...d.t) + " — " + K(...x.tip)); }); });
@@ -178,7 +252,7 @@ function applyText() {
   document.querySelectorAll("#sw-level button").forEach(b => b.classList.toggle("on", b.dataset.v === level));
 }
 function toggles() {
-  const redraw = () => { applyText(); if (snap) renderField(snap); if (ins) renderInsights(ins); else renderExplore(); if (live) renderLive(live); };
+  const redraw = () => { applyText(); if (snap) renderField(snap); if (ins) renderInsights(ins); else renderExplore(); if (live) renderLive(live); if (industryData) renderIndustry(); };
   $("sw-lang").onclick = e => { const b = e.target.closest("button"); if (!b) return; lang = b.dataset.v; store.set("msage.lang", lang); redraw(); };
   $("sw-level").onclick = e => { const b = e.target.closest("button"); if (!b) return; level = b.dataset.v; store.set("msage.level", level); redraw(); };
 }
@@ -495,6 +569,98 @@ function pollInsights() { getJSON("/api/site/msage/insights", window.MSAGE_INSIG
 function pollLive() { getJSON("/api/site/msage/live", window.MSAGE_LIVE).then(renderLive).catch(() => { $("fresh").textContent = K("실시간 정보에 연결하지 못했습니다 · 다시 시도 중", "Live data unavailable · retrying"); }); }
 function pollSnap() { getJSON("/api/site/msage", window.MSAGE_DATA).then(renderField).catch(() => {}); }
 function pollVitals() { getJSON("/api/site/msage/vitals", window.MSAGE_VITALS).then(d => { vit = d; if (live) renderLive(live); }).catch(() => {}); }
+let industryData = null, indSector = "ALL";
+const IND_SECS = [
+  ["ALL", ["전체", "All Sectors"]],
+  ["S1_Big_Pharma", ["S1 빅파마", "S1 Big Pharma"]],
+  ["S2_Microbiome_Biotech_LBP", ["S2 LBP·바이오텍", "S2 LBP Biotech"]],
+  ["S3_Nutrition_Probiotics_Consumer", ["S3 영양·프로바이오틱스", "S3 Nutrition"]],
+  ["S4_Diagnostics_Tools_Sequencing", ["S4 진단·오믹스", "S4 Diagnostics"]],
+  ["S5_Korea_Asia_Microbiome_Industry", ["S5 한국·아시아", "S5 Korea & Asia"]],
+];
+function renderIndustry() {
+  const p = $("p-industry"), d = industryData;
+  if (!p) return;
+  if (!d || !d.kpis || !d.top_companies) { p.style.display = "none"; return; }
+  p.style.display = "";
+  const k = d.kpis;
+  const kpis = [
+    [K("전체 중재 임상", "Interventional trials"), fmt(k.total_interventional_trials), "ClinicalTrials.gov"],
+    [K("산업체 스폰서 임상", "Industry trials"), fmt(k.industry_sponsored_trials), K(`진행 중 ${fmt(k.active_industry_trials)}`, `${fmt(k.active_industry_trials)} active`)],
+    [K("중단·철회 임상", "Terminated / Withdrawn"), fmt(k.terminated_or_withdrawn_trials), K("실패/분기 분석", "Failure radar")],
+    [K("추적 기업 수", "Tracked companies"), fmt(k.tracked_companies), "S1–S6"],
+    [K("기업 연구 논문", "Corporate papers"), fmt(k.corporate_papers_total), K(`2023+ ${fmt(k.corporate_papers_2023_plus)}편`, `2023+: ${fmt(k.corporate_papers_2023_plus)}`)],
+    [K("FDA 승인 제품", "FDA approvals"), fmt(k.fda_approved_products), "openFDA verified"],
+  ];
+  $("ind-kpis").innerHTML = kpis.map(([lbl, val, sub]) =>
+    `<div class="ind-kpi"><small>${esc(lbl)}</small><b>${esc(val)}</b><em>${esc(sub)}</em></div>`).join("");
+  $("ind-seg").innerHTML = IND_SECS.map(([code, lbl]) =>
+    `<button data-s="${code}" class="${indSector === code ? "on" : ""}">${esc(K(...lbl))}</button>`).join("");
+  $("ind-seg").onclick = e => {
+    const b = e.target.closest("button"); if (!b) return;
+    indSector = b.dataset.s; renderIndustry();
+  };
+  const gaps = d.translation_gap_matrix || [];
+  chart("c-ind-gap", {
+    tooltip: {trigger: "axis", axisPointer: {type: "shadow"}},
+    legend: {top: 0, textStyle: {color: C.muted, fontSize: 11}},
+    grid: {left: 44, right: 44, top: 34, bottom: 56},
+    xAxis: {type: "category", data: gaps.map(g => lang === "ko" ? g.label_ko : g.label_en),
+      axisLabel: {color: C.muted, fontSize: 10, rotate: 28}},
+    yAxis: [
+      {type: "value", name: K("임상(건)", "Trials"), nameTextStyle: {color: C.dim, fontSize: 10}, axisLabel: {color: C.dim, fontSize: 10}, splitLine: {lineStyle: {color: C.line}}},
+      {type: "value", name: K("학계(천편)", "Papers(k)"), nameTextStyle: {color: C.dim, fontSize: 10}, axisLabel: {color: C.dim, fontSize: 10}, splitLine: {show: false}},
+    ],
+    series: [
+      {name: K("산업계 전체 임상", "Industry trials"), type: "bar", data: gaps.map(g => g.industry_trials_total), itemStyle: {color: C.teal}},
+      {name: K("진행 중 임상", "Active trials"), type: "bar", data: gaps.map(g => g.industry_active_trials), itemStyle: {color: C.lime}},
+      {name: K("중단·철회", "Terminated"), type: "bar", data: gaps.map(g => g.industry_terminated_trials), itemStyle: {color: C.coral}},
+      {name: K("학계 논문(천 편)", "Academic papers (k)"), type: "line", yAxisIndex: 1, smooth: true, data: gaps.map(g => +(g.academic_papers / 1000).toFixed(1)), itemStyle: {color: C.amber}},
+    ],
+  });
+  $("ind-mod").innerHTML = (d.modality_phase_matrix || []).slice(0, 8).map(m =>
+    `<div class="ind-mchip"><b>${esc(m.modality)}</b><span>${fmt(m.total_trials)}</span>` +
+    `<small>${K("산업", "Ind")} ${fmt(m.industry_trials)} · P2/3 ${fmt(m.phase2 + m.phase3)}</small></div>`).join("");
+  const comps = (d.top_companies || []).filter(c => indSector === "ALL" || c.sector === indSector).slice(0, 14);
+  $("ind-table").innerHTML = `<table class="ind-table"><thead><tr><th>${esc(K("기업명", "Company"))}</th><th>${esc(K("섹터", "Sector"))}</th>` +
+    `<th>${esc(K("논문(2023+)", "Papers(23+)"))}</th><th>${esc(K("임상(진행)", "Trials(Act)"))}</th>` +
+    `<th>${esc(K("최고 단계", "Phase"))}</th><th>${esc(K("주요 질환·자산", "Focus & Links"))}</th></tr></thead><tbody>` +
+    comps.map(c => {
+      const dis = (c.top_diseases || []).slice(0, 2).map(x => x.name).join(", ") || "—";
+      const links = (c.sample_nct_urls || []).slice(0, 2).map(u => {
+        const nid = u.split("/").pop();
+        return `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(nid)}</a>`;
+      }).join("");
+      const warn = c.entity_status && c.entity_status !== "active" ? `<span class="sec-pill warn-pill">restructured</span>` : "";
+      return `<tr><td class="cname">${esc(c.canonical_name)} ${warn}</td>` +
+        `<td><span class="sec-pill">${esc(c.sector.split("_")[0])}</span></td>` +
+        `<td>${fmt(c.corpus_papers)} (${fmt(c.recent_2023_papers)})</td>` +
+        `<td>${fmt(c.ctgov_total_trials)} (${fmt(c.ctgov_active_trials)})</td>` +
+        `<td>${esc(c.ctgov_highest_phase)}</td>` +
+        `<td>${esc(dis)} ${links}</td></tr>`;
+    }).join("") + `</tbody></table>`;
+  const fdas = d.fda_milestones || [];
+  $("ind-fda").innerHTML = `<div class="ind-subh">${esc(K("FDA 승인 마이크로바이옴 마일스톤 (openFDA 검증)", "FDA Microbiome Regulatory Milestones (openFDA)"))}</div>` +
+    fdas.map(f => `<div class="ind-fitem"><span><b>${esc(f.brand_name)}</b> (${esc(f.application_or_ndc)}) · ${esc(f.sponsor)} · ${esc(f.approval_or_marketing_date)}</span>` +
+      `<a href="${esc(f.source_url)}" target="_blank" rel="noopener">openFDA ↗</a></div>`).join("");
+  const tracks = d.collaboration_tracks || [];
+  $("ind-collab").innerHTML = `<div class="ind-subh">${esc(K("MINERVA · M-SAGE 산업계 참여 및 협업 트랙", "MINERVA & M-SAGE Industry Participation Tracks"))}</div>` +
+    `<div class="ind-cgrid">` + tracks.map(tr =>
+      `<div class="ind-ccard"><small>${esc(lang === "ko" ? tr.stage_ko : tr.stage)}</small>` +
+      `<b>${esc(lang === "ko" ? tr.title_ko : tr.title)}</b>` +
+      `<p>${esc(lang === "ko" ? tr.description_ko : tr.description)}</p>` +
+      `<a href="${esc(tr.url)}" target="_blank" rel="noopener">minervabio.org ↗</a></div>`).join("") + `</div>` +
+    `<div class="ind-cta-bar">` +
+      `<a class="ind-cta-btn" href="${esc(labHref("insights#g=clinic&t=clinic"))}">${esc(K(`모집 임상 파인더 (${fmt((d.recruiting_trials || []).length)}) →`, `Recruiting Trial Finder (${fmt((d.recruiting_trials || []).length)}) →`))}</a>` +
+      `<a class="ind-cta-btn" href="${esc(labHref("insights#g=clinic&t=clinic"))}">${esc(K(`FDA 규제·딥다이브 브리프 (${fmt((d.deep_dive_briefs || []).length)}) →`, `openFDA & Deep-Dive Briefs (${fmt((d.deep_dive_briefs || []).length)}) →`))}</a>` +
+      `<a class="ind-cta-btn" href="${esc(labHref("insights#g=evidence&t=mol"))}">${esc(K("대사체·약물 타겟 보기 →", "Metabolites & Drug Targets →"))}</a>` +
+    `</div>`;
+  $("ind-note").textContent = K(
+    "※ 산업계 임상시험(ClinicalTrials.gov) · 규제 기록(openFDA) · 기업 논문 집계는 자동 매칭된 잠정 결과이며 전문가 과학 검증을 거치지 않았습니다. 개인 이메일은 포함되지 않습니다.",
+    d.scientific_disclaimer || "Machine-aggregated public industry & clinical trial metadata; not expert-validated."
+  );
+}
+function pollIndustry() { getJSON("/api/site/msage/industry", window.MSAGE_INDUSTRY).then(d => { industryData = d; renderIndustry(); }).catch(() => {}); }
 /* -------- links between the three views: every panel header -> its Insight Lab tab (or module) and its story section, in one link style (ms-link) -------- */
 const STORY = {radar: "radar", feed: "findings", world: "world", people: "people", backfill: "engine", gaps: "gaps", log: "engine",
   "kg-cons": "consensus", "kg-rise": "trends", "kg-next": "gaps"};
@@ -514,7 +680,7 @@ function storyLinks() {
     ph.onclick = () => { location.href = labHref(labOf(cls)); }; });
   const b = $("brief"); if (b) { b.style.cursor = "pointer"; b.onclick = () => location.href = ROUTE.story + "#s-news"; }
 }
-/* -------- "Explore the Insight Lab": up to five live tiles (kind labels and colours as in module.js DKIND) from the insights and the explainer's stories; a tile without data is left out -------- */
+/* -------- "Explore the Insight Lab": up to seven live tiles (kind labels and colours as in module.js DKIND) from the insights and the explainer's stories; a tile without data is left out -------- */
 let stories = null;
 const XKIND = {contradiction_resolution: [["논쟁의 이유", "contradiction explained", "contraddizione spiegata", "contradiction expliquée"], C.violet],
   flip: [["합의의 역사: 뒤집힘", "timeline: early answer overturned", "cronologia: prima risposta ribaltata", "chronologie : première réponse renversée"], C.amber],
@@ -535,7 +701,8 @@ const XKIND = {contradiction_resolution: [["논쟁의 이유", "contradiction ex
   severity: [["중증도", "severity", "gravità", "gravité"], C.coral], risk: [["발병 위험", "risk", "rischio", "risque"], "#fb923c"],
   trial_opportunity: [["임상시험 기회", "trial opportunity", "opportunità di sperimentazione", "opportunité d'essai"], C.lime],
   mechanism_triangle: [["기전 단서", "mechanism clue", "indizio di meccanismo", "piste de mécanisme"], C.violet],
-  resolution: [["이름의 정밀도", "naming resolution", "precisione dei nomi", "précision des noms"], C.sky]};
+  resolution: [["이름의 정밀도", "naming resolution", "precisione dei nomi", "précision des noms"], C.sky],
+  landmark: [["랜드마크 논문", "landmark paper", "articolo fondamentale", "article fondateur"], "#fbbf24"]};
 const isPreprint = x => !!x && (x.kind === "preprint" || x.item_kind === "preprint" || x.peer_reviewed === false);
 function exploreTiles() {
   const d = ins; if (!d) return [];
@@ -560,6 +727,13 @@ function exploreTiles() {
         eli20: [`가장 뜨거운 주제 1위: ${name}`, `#1 hottest topic: ${name}`, `Tema più caldo n. 1: ${name}`, `Sujet le plus en vogue n° 1 : ${name}`],
         pro: [`최고 성장 주제 1위(논문 비율 성장): ${name}`, `#1 hottest topic (share growth): ${name}`, `Tema più caldo n. 1 (crescita della quota): ${name}`, `Sujet n° 1 (croissance de la part) : ${name}`]}),
       num: typeof H.value === "number" ? (grow ? "×" + H.value.toFixed(1) : fmt(H.value)) : "#1", unit: ""}); }
+  // 2a landmark papers: how many works are in the landmark tier (only with the reference-graph analysis, salient_papers.tier_used = 2)
+  const SPL = d.salient_papers, LMI = SPL && SPL.tier_used === 2 && Array.isArray(SPL.items) ? SPL.items.filter(i => i && i.salience_tier === "landmark" && i.work && i.work.year != null) : [], nl = LMI.length ? ((SPL.by_tier || {}).landmark != null ? SPL.by_tier.landmark : LMI.length) : 0;
+  if (nl > 0) out.push({id: "landmark", sec: "salient_papers", to: "insights#g=highlights&t=landmark", col: "#fbbf24", head: K("랜드마크 논문", "Landmark papers", "Articoli fondamentali", "Articles fondateurs"),
+    text: V({eli10: ["이 분야에서 꼭 알아야 할 논문들", "The papers everyone in the field should know", "Gli articoli che chiunque nel settore dovrebbe conoscere", "Les articles que tout le domaine devrait connaître"],
+      eli20: ["분야의 등뼈가 된 논문을 시간의 강으로", "The papers that became the spine of the field, on a time river", "Gli articoli diventati la spina dorsale del settore, su un fiume del tempo", "Les articles devenus la colonne vertébrale du domaine, sur un fleuve du temps"],
+      pro: ["랜드마크 등급: 분야 집중도 + 연도에 공정한 도달 범위", "Landmark tier: field concentration + year-fair reach", "Livello fondamentale: concentrazione nel settore + portata equa per anno", "Niveau fondateur : concentration dans le domaine + portée équitable selon l'année"]}),
+    num: fmt(nl), unit: K("편", "papers", "articoli", "articles")});
   // 2b trend pulse: how many topics are accelerating and how many are cooling (insights.trend_dynamics.stage_counts)
   const TDY = d.trend_dynamics, SCN = (TDY || {}).stage_counts;
   if (hasPulse() && SCN) { const na = SCN.accelerating || 0, nc = SCN.cooling || 0, mv = Object.entries(SCN).reduce((a, [k, v]) => a + (k === "steady" ? 0 : Number(v) || 0), 0);
@@ -596,8 +770,25 @@ function exploreTiles() {
       eli20: ["최근 약 60일의 주목할 논문", "Notable papers from about the last 60 days", "Articoli notevoli degli ultimi 60 giorni circa", "Articles notables des 60 derniers jours environ"],
       pro: ["주목할 논문: 최근 창, 투명한 점수 순", "Notable papers: recent window, ranked by a transparent score", "Articoli notevoli: finestra recente, ordinati con un punteggio trasparente", "Articles notables : fenêtre récente, classés par un score transparent"]}),
     num: fmt(nn), unit: K("편", "papers", "articoli", "articles")});
+  const MO = window.MSAGE_MOLECULAR || {}, PR = window.MSAGE_PREPRINTS || {}, ME = window.MSAGE_METHODS || {}, IN = window.MSAGE_INDUSTRY || {};
+  const mCnt = ((MO.metabolites || []).length + (MO.drugs || []).length);
+  if (mCnt > 0) out.push({id: "mol", sec: "mechanism_triangles", to: "insights#g=evidence&t=mol", col: "#f472b6", head: K("대사체 · 약물 타겟", "Metabolites & Drugs", "Metaboliti e farmaci", "Métabolites & médicaments"),
+    text: K("PubChem · ChEMBL · OpenTargets · Reactome 연결 분자 지도", "Corpus frequencies linked to PubChem, ChEMBL, OpenTargets & Reactome"),
+    num: fmt(mCnt), unit: K("개 분자", "entities", "entità", "entités")});
+  const prCnt = (PR.items || []).length;
+  if (prCnt > 0) out.push({id: "preprint", sec: "notable_papers", to: "insights#g=highlights&t=news", col: "#fbbf24", head: K("프리프린트 속보 (30일)", "30-Day Preprint Radar", "Radar Preprint 30g", "Radar Prépub. 30j"),
+    text: K("bioRxiv · medRxiv · OpenAlex 최신 미심사 연구 동향", "Newest human microbiome preprints (not yet peer-reviewed)"),
+    num: fmt(prCnt), unit: K("건", "preprints", "preprint", "prépub.")});
+  const meCnt = ((ME.tools || []).length + (ME.resources || []).length);
+  if (meCnt > 0) out.push({id: "methods", sec: "trends", to: "insights#g=trends&t=methods", col: "#c084fc", head: K("분석 도구 · 공개 코호트 DB", "Tools & Open Cohorts", "Strumenti e coorti", "Outils et bases"),
+    text: K("32.9만 편 실측 파이프라인 채택 추이와 OpenAlex 인용 지표", "Measured adoption across 329k papers + OpenAlex citations"),
+    num: fmt(meCnt), unit: K("개 자원", "resources", "risorse", "ressources")});
+  const rcCnt = (IN.recruiting_trials || []).length;
+  if (rcCnt > 0) out.push({id: "recruiting", sec: "trials", to: "insights#g=clinic&t=clinic", col: "#38bdf8", head: K("모집 중 임상 · FDA", "Recruiting Trials & FDA", "Studi attivi & FDA", "Essais actifs & FDA"),
+    text: K("ClinicalTrials.gov 실시간 모집 시험 및 openFDA 승인·510(k)", "Recruiting microbiome trials finder, FDA BLAs & 3 Deep-Dive briefs"),
+    num: fmt(rcCnt), unit: K("건", "trials", "studi", "essais")});
   out.forEach(t => { t.cav = sc(t.sec); });
-  return out.slice(0, 6);
+  return out.slice(0, 9);
 }
 function renderExplore() {
   const box = $("xtiles"); if (!box) return;
@@ -639,8 +830,8 @@ function staticMode() {
 function start() {
   staticMode(); storyLinks(); applyText(); toggles();
   pollVitals(); if (!window.MSAGE_DATA) setInterval(pollVitals, 5 * 60000);
-  pollLive(); pollSnap(); pollInsights(); pollStories();
-  if (!window.MSAGE_DATA) { setInterval(pollLive, 30000); setInterval(pollSnap, 15 * 60000); setInterval(pollInsights, 15 * 60000); setInterval(pollStories, 15 * 60000); }
+  pollLive(); pollSnap(); pollInsights(); pollStories(); pollIndustry();
+  if (!window.MSAGE_DATA) { setInterval(pollLive, 30000); setInterval(pollSnap, 15 * 60000); setInterval(pollInsights, 15 * 60000); setInterval(pollStories, 15 * 60000); setInterval(pollIndustry, 30 * 60000); }
 }
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 /* ---- Italian words (English text -> Italian), used by K/V/nm when lang is "it"; generated, keep keys identical to the English (and to FR_WORDS) ---- */
