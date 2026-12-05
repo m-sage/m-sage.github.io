@@ -3,3 +3,32 @@
    :root { --teal: #0f766e; }
    body { font-family: "Your Font", system-ui, sans-serif; }
 */
+
+/* ---- MINERVA Community invitations (custom.js) ---- */
+.ms-cx-ask{margin:4px 4px 12px;padding:12px 14px;border-radius:12px;border:1px solid rgba(167,139,250,.35);background:rgba(139,92,246,.10);display:flex;flex-direction:column;gap:6px}
+.ms-cx-ask-a{color:#ddd6fe;font-weight:600;font-size:13.5px;text-decoration:none}
+.ms-cx-ask-a:hover,.ms-cx-ask-a:focus-visible{text-decoration:underline}
+.ms-cx-ask small,.ms-cx-card small{color:#9fb0db;font-size:11.5px;line-height:1.45}
+.ms-cx-alt{color:#9fb0db;font-size:11.5px;text-decoration:underline;text-underline-offset:2px}
+.ms-cx-help{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.ms-cx-pill{display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;border:1px solid rgba(167,139,250,.45);background:rgba(139,92,246,.12);
+  color:#ede9fe;font-size:12.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+.ms-cx-pill:hover,.ms-cx-pill:focus-visible{background:rgba(139,92,246,.26)}
+.ms-cx-card{position:fixed;right:20px;bottom:20px;z-index:60;width:min(360px,calc(100vw - 32px));padding:18px 18px 14px;border-radius:16px;
+  background:linear-gradient(160deg,rgba(30,27,75,.97),rgba(15,23,42,.97));border:1px solid rgba(167,139,250,.4);box-shadow:0 18px 50px rgba(0,0,0,.45);
+  color:#e5e7f5;animation:ms-cx-in .35s ease-out}
+.ms-cx-card h2{margin:0 26px 6px 0;font-size:15.5px;line-height:1.35;display:flex;gap:8px;align-items:center}
+.ms-cx-card h2 svg{flex:none;width:18px;height:18px}
+.ms-cx-card p{margin:0 0 12px;font-size:13px;line-height:1.5;color:#c7d0ea}
+.ms-cx-row{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.ms-cx-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.ms-cx-join{display:inline-flex;padding:8px 14px;border-radius:10px;background:#7c3aed;color:#fff;font-weight:700;font-size:13px;text-decoration:none}
+.ms-cx-join:hover,.ms-cx-join:focus-visible{background:#6d28d9}
+.ms-cx-later{background:none;border:0;color:#9fb0db;font:inherit;font-size:12.5px;cursor:pointer;padding:6px}
+.ms-cx-later:hover{color:#e5e7f5}
+.ms-cx-x{position:absolute;top:8px;right:10px;background:none;border:0;color:#9fb0db;font-size:20px;line-height:1;cursor:pointer;padding:4px 6px}
+.ms-cx-x:hover{color:#fff}
+@keyframes ms-cx-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ms-cx-card{animation:none}}
+@media (max-width:520px){.ms-cx-card{right:16px;left:16px;bottom:16px;width:auto}}
+@media print{.ms-cx-card{display:none}}
