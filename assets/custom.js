@@ -124,3 +124,248 @@ window.MSAGE_COMMUNITY_LINKS = window.MSAGE_COMMUNITY_LINKS || {
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
+
+/* ---- Light theme (2026-12): white page, dark ink, one teal accent ----
+   The pages were designed dark. This layer shows them light when M-SAGE is opened on its own; inside MINERVA (iframe or ?embed=1) they stay dark.
+   Switch:  window.MSAGE_THEME = "dark";  (or open any page once with ?theme=dark / ?theme=light — the choice is remembered in this browser)
+   How it works:
+     1. custom.css carries a generated block (between the light-theme markers) that restates every colour of the four stylesheets for a white page.
+        Regenerate it after the page stylesheets change (a monthly --full update):  node tools/make_light_theme.js
+     2. This script does the same for colours that live in the page scripts: inline styles, SVG attributes and the chart options (ECharts).
+   The colour rules are in MSAGE_LIGHT below (the ONE place; tools/make_light_theme.js reads them from here). */
+/* <light-core> */
+window.MSAGE_LIGHT = (function () {
+  "use strict";
+  /* the pages' own palette -> its light counterpart (hex without #); every other colour goes through generic() */
+  var MAP = {"04070f": "ffffff", "0a1020": "ffffff", "0d1530": "f5f8f9", "1b2648": "dfe6e8", "e6ecff": "111a1d", "f2f4ff": "111a1d", "ffffff": "111a1d",
+    "8d9bc4": "4c5c62", "9fb0db": "55656b", "5d6a92": "66757b", "94a3b8": "5f6f7a",
+    "2dd4bf": "0b7a72", "38bdf8": "1f6fa8", "60a5fa": "2f5fb3", "a78bfa": "4a5a78", "fb7185": "c2334d", "f472b6": "b83280",
+    "fbbf24": "a16207", "fb923c": "c2570c", "a3e635": "4d7c0f"};
+  var NAMED = {white: [255, 255, 255, 1], black: [0, 0, 0, 1]};
+  var RX = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-zA-Z_-])|rgba?\([^()]*\)|\b(?:white|black)\b/g;
+  function parse(s) {
+    s = String(s).trim().toLowerCase();
+    if (NAMED[s]) return NAMED[s].slice();
+    var m;
+    if (s.charAt(0) === "#") {
+      var h = s.slice(1); if (!/^[0-9a-f]+$/.test(h)) return null;
+      if (h.length === 3 || h.length === 4) h = h.replace(/./g, "$&$&");
+      if (h.length !== 6 && h.length !== 8) return null;
+      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), h.length === 8 ? parseInt(h.slice(6, 8), 16) / 255 : 1];
+    }
+    if ((m = /^rgba?\(([^()]*)\)$/.exec(s))) {
+      var p = m[1].replace(/\//g, " ").split(/[\s,]+/).filter(Boolean);
+      if (p.length < 3) return null;
+      var v = p.slice(0, 3).map(function (x) { return /%$/.test(x) ? parseFloat(x) * 2.55 : parseFloat(x); });
+      var a = p.length > 3 ? (/%$/.test(p[3]) ? parseFloat(p[3]) / 100 : parseFloat(p[3])) : 1;
+      if (v.some(isNaN) || isNaN(a)) return null;
+      return [v[0], v[1], v[2], a];
+    }
+    return null;
+  }
+  function hsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn, h = 0, s = 0;
+    if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+    return [h, s, l];
+  }
+  function rgb(h, s, l) {
+    var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2, r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+    return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+  }
+  function contrast(c) {                                     // WCAG contrast ratio against white
+    var v = [c[0], c[1], c[2]].map(function (x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
+    return 1.05 / (0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] + 0.05);
+  }
+  function hex2(n) { n = Math.max(0, Math.min(255, Math.round(n))); return (n < 16 ? "0" : "") + n.toString(16); }
+  function out(r, g, b, a) {
+    if (a >= 0.995) return "#" + hex2(r) + hex2(g) + hex2(b);
+    return "rgba(" + Math.round(r) + "," + Math.round(g) + "," + Math.round(b) + "," + (Math.round(a * 1000) / 1000) + ")";
+  }
+  /* ctx: "ink" (text, lines, marks) · "surface" (backgrounds) · "shadow" */
+  function generic(r, g, b, a, ctx) {
+    var c = hsl(r, g, b), h = c[0], s = c[1], l = c[2], nl, ns;
+    if (l < 0.25) {                                          // the dark page and its panels -> white and near-white
+      if (ctx === "surface" && a < 0.995 && a >= 0.3 && Math.max(r, g, b) <= 8) return out(16, 32, 40, a * 0.45);   // a dark veil stays a (lighter) veil
+      nl = 1 - 0.3 * l; ns = Math.min(s, 0.3) * 0.6;
+    } else if (l > 0.8) { nl = 0.10 + (1 - l) * 0.9; ns = Math.min(s, 0.25); }   // light text and light chips -> dark
+    else if (s < 0.18) { nl = Math.max(0.3, Math.min(ctx === "ink" ? 0.42 : 0.9, 1 - l)); ns = s; }
+    else if (ctx === "surface" && a >= 0.9 && l < 0.45) { nl = 1 - 0.2 * l; ns = s * 0.45; }   // a dark coloured band (light text on it) -> a pale tint
+    else { nl = Math.min(l * 0.74, 0.38); ns = Math.min(s, 0.8); }                // bright accents -> deep enough to read on white
+    var o = rgb(h, ns, nl);
+    if (nl < 0.6 && (ctx === "ink" || a >= 0.9)) while (nl > 0.12 && contrast(o) < 4.6) { nl -= 0.02; o = rgb(h, ns, nl); }   // text (or white text on it) must pass WCAG AA
+    return out(o[0], o[1], o[2], a);
+  }
+  function map(str, ctx) {
+    var p = parse(str); if (!p) return str;
+    ctx = ctx || "ink";
+    var l = hsl(p[0], p[1], p[2])[2];
+    if (ctx === "shadow") { if (l < 0.3) return out(16, 32, 40, p[3] * 0.3); ctx = "surface"; }
+    var key = hex2(p[0]) + hex2(p[1]) + hex2(p[2]), hit = MAP[key];
+    if (hit) return out(parseInt(hit.slice(0, 2), 16), parseInt(hit.slice(2, 4), 16), parseInt(hit.slice(4, 6), 16), p[3]);
+    return generic(p[0], p[1], p[2], p[3], ctx);
+  }
+  function ctxOf(prop, value) {
+    prop = String(prop).toLowerCase();
+    if (/shadow/.test(prop) || (prop === "filter" && /drop-shadow/.test(value || ""))) return "shadow";
+    if (/^(?:color|fill|stroke|stop-color|border|outline|text-decoration|caret-color|column-rule|-webkit-text-(?:fill|stroke))/.test(prop) || prop.slice(0, 2) === "--") return "ink";
+    return "surface";
+  }
+  function has(value) { RX.lastIndex = 0; return RX.test(value); }
+  function norm(str) { var p = parse(str); return p ? Math.round(p[0]) + "," + Math.round(p[1]) + "," + Math.round(p[2]) + "," + Math.round(p[3] * 100) : ""; }
+  /* own: an optional Set of colours this layer already wrote on the same element; they are left alone, so a restated colour is never restated twice */
+  function mapValue(prop, value, own) {
+    var ctx = ctxOf(prop, value);
+    return String(value).replace(/url\([^)]*\)/g, function (u) { return u.replace(/#/g, "\u0001"); })
+      .replace(RX, function (m) { if (own && own.has(norm(m))) return m; var r = map(m, ctx); if (own) own.add(norm(r)); return r; }).replace(/\u0001/g, "#");
+  }
+  function decls(body) {                                     // "a:b;c:d" -> [[prop, value]], split on ; outside brackets
+    var res = [], depth = 0, cur = "", i, ch;
+    for (i = 0; i <= body.length; i++) {
+      ch = body.charAt(i);
+      if (ch === "(") depth++; else if (ch === ")") depth--;
+      if ((ch === ";" && depth <= 0) || i === body.length) {
+        var k = cur.indexOf(":"); if (k > 0) res.push([cur.slice(0, k).trim(), cur.slice(k + 1).trim()]);
+        cur = ""; depth = 0;
+      } else cur += ch;
+    }
+    return res;
+  }
+  function styleText(text, own) {                            // an inline style attribute, colours restated; null when nothing changes
+    if (!has(text)) return null;
+    var changed = false, parts = decls(text).map(function (d) {
+      var v = has(d[1]) ? mapValue(d[0], d[1], own) : d[1]; if (v !== d[1]) changed = true; return d[0] + ":" + v; });
+    return changed ? parts.join(";") : null;
+  }
+  /* Every declaration of a colour-carrying property is restated (also var(...) ones), inside :where() so that selectors keep their weight:
+     the restated rules then cascade among themselves exactly as the originals did. `page` limits a sheet to the pages that load it. */
+  var COLOURISH = /^(?:--|color$|fill|stroke|stop-color|(?:-webkit-)?background|border(?!-radius|-collapse|-spacing)|outline|box-shadow|text-shadow|text-decoration|caret-color|column-rule|filter$|-webkit-text-(?:fill|stroke)|accent-color|scrollbar-color)/;
+  var NOT = ":not(.ms-embedded):not(.ms-dark)";
+  var SHEETS = {"cockpit.css": ':is([data-suite="cockpit"],[data-suite="lab"])', "story.css": '[data-suite="story"]', "module.css": '[data-suite="lab"]', "suite.css": ""};
+  function scoped(sel, page) {
+    var res = [], depth = 0, cur = "", i, ch;
+    for (i = 0; i <= sel.length; i++) {
+      ch = sel.charAt(i);
+      if (ch === "(" || ch === "[") depth++; else if (ch === ")" || ch === "]") depth--;
+      if ((ch === "," && depth <= 0) || i === sel.length) { if (cur.trim()) res.push(cur.trim()); cur = ""; } else cur += ch;
+    }
+    return res.map(function (s) {
+      var m = /^(?:html|:root)(?![\w-])/.exec(s);
+      if (m) return m[0] + ":where(" + NOT + ")" + s.slice(m[0].length);
+      if (/^body(?![\w-])/.test(s)) return ":where(:root" + NOT + ") body" + (page ? ":where(" + page + ")" : "") + s.slice(4);
+      return ":where(:root" + NOT + (page ? " body" + page : "") + ") " + s;
+    }).join(",");
+  }
+  function css(text, page) {                                 // a stylesheet -> its colour-carrying declarations, restated for the light page
+    text = text.replace(/\/\*[\s\S]*?\*\//g, "");
+    var i = 0, n = text.length;
+    function block() {                                       // reads rules until the closing } of the current block
+      var res = "", pre = "", ch;
+      while (i < n) {
+        ch = text.charAt(i);
+        if (ch === "}") { i++; return res; }
+        if (ch === ";") { pre = ""; i++; continue; }           // @import/@charset
+        if (ch === "{") {
+          i++; var head = pre.trim(); pre = "";
+          if (/^@(?:media|supports|layer|container)/.test(head)) { var inner = block(); if (inner) res += head + "{" + inner + "}\n"; }
+          else if (head.charAt(0) === "@") { skip(); }
+          else {
+            var start = i, depth = 1;
+            while (i < n && depth) { ch = text.charAt(i); if (ch === "{") depth++; else if (ch === "}") depth--; i++; }
+            var body = text.slice(start, i - 1), keep = decls(body).filter(function (d) { return COLOURISH.test(d[0].toLowerCase()) || has(d[1]); })
+              .map(function (d) { return d[0] + ":" + (has(d[1]) ? mapValue(d[0], d[1]) : d[1]); });
+            if (keep.length) res += scoped(head, page) + "{" + keep.join(";") + "}\n";
+          }
+          continue;
+        }
+        pre += ch; i++;
+      }
+      return res;
+    }
+    function skip() { var depth = 1, ch; while (i < n && depth) { ch = text.charAt(i); if (ch === "{") depth++; else if (ch === "}") depth--; i++; } }
+    return block();
+  }
+  return {map: map, mapValue: mapValue, styleText: styleText, css: css, has: has, norm: norm, sheets: SHEETS};
+})();
+/* </light-core> */
+(function () {
+  "use strict";
+  var L = window.MSAGE_LIGHT, root = document.documentElement, qs = new URLSearchParams(location.search), want = null;
+  try { want = qs.get("theme"); if (want === "light" || want === "dark") localStorage.setItem("msage.theme", want); else want = localStorage.getItem("msage.theme"); } catch (e) {}
+  if (want !== "light" && want !== "dark") want = window.MSAGE_THEME === "dark" ? "dark" : "light";
+  root.classList.toggle("ms-dark", want === "dark");
+  function light() { return !root.classList.contains("ms-dark") && !root.classList.contains("ms-embedded"); }
+  if (!light()) return;
+  root.classList.add("ms-light");
+
+  /* inline styles and SVG colour attributes written by the page scripts */
+  var wrote = new WeakMap(), ATTRS = ["fill", "stroke", "stop-color", "flood-color"];
+  function fix(el) {
+    if (el.nodeType !== 1) return;
+    var w = wrote.get(el), st = el.getAttribute("style"), i, a, v, nv;
+    if (st && (!w || w.style !== st)) {
+      if (!w) wrote.set(el, w = {own: new Set()});
+      nv = L.styleText(st, w.own);
+      if (nv != null) { w.style = nv; el.setAttribute("style", nv); }
+      w.style = el.getAttribute("style");
+    }
+    for (i = 0; i < ATTRS.length; i++) {
+      a = ATTRS[i]; v = el.getAttribute(a);
+      if (v && v !== "none" && v.indexOf("url(") < 0 && v.indexOf("var(") < 0 && (!w || w[a] !== v) && L.has(v)) {
+        if (!w) wrote.set(el, w = {own: new Set()});
+        if (w.own.has(L.norm(v))) { w[a] = v; continue; }
+        nv = L.map(v, "ink"); w.own.add(L.norm(nv)); w[a] = nv; if (nv !== v) el.setAttribute(a, nv);
+      }
+    }
+  }
+  var SEL = "[style],[fill],[stroke],[stop-color],[flood-color]";
+  function sweep(node) { if (node.nodeType !== 1) return; fix(node); var all = node.querySelectorAll(SEL), i; for (i = 0; i < all.length; i++) fix(all[i]); }
+  new MutationObserver(function (list) {
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      if (m.type === "attributes") fix(m.target);
+      else for (var j = 0; j < m.addedNodes.length; j++) sweep(m.addedNodes[j]);
+    }
+  }).observe(document.documentElement, {subtree: true, childList: true, attributes: true, attributeFilter: ["style"].concat(ATTRS)});
+  sweep(document.body);
+
+  /* chart colours (ECharts draws on a canvas, so its options are restated before they are applied) */
+  var seen = new WeakSet(), COL = /^(?:#[0-9a-fA-F]{3,8}|rgba?\()/;
+  function walk(o, key, parent, depth) {
+    var t = typeof o;
+    if (t === "string") return COL.test(o) ? L.map(o, /background|area|splitarea/i.test(key + " " + parent) ? "surface" : /shadow/i.test(key) ? "shadow" : "ink") : o;
+    if (t === "function") { if (!/color/i.test(key)) return o; return function () { var v = o.apply(this, arguments); return typeof v === "string" && COL.test(v) ? L.map(v, "ink") : v; }; }
+    if (t !== "object" || o === null || depth > 14 || seen.has(o) || (typeof Node !== "undefined" && o instanceof Node)) return o;
+    seen.add(o);
+    var i, k;
+    if (Array.isArray(o)) { if (typeof o[0] === "number" && typeof o[o.length - 1] === "number") return o; for (i = 0; i < o.length; i++) { try { o[i] = walk(o[i], key, parent, depth + 1); } catch (e) {} } return o; }
+    for (k in o) if (Object.prototype.hasOwnProperty.call(o, k)) { try { o[k] = walk(o[k], k, key, depth + 1); } catch (e) {} }
+    if ((key === "label" || key === "endLabel" || key === "upperLabel") && o.textBorderColor == null && o.show !== false) {
+      // labels can sit on a mark of any tone now: a thin halo in the opposite tone keeps them readable
+      var rgb = typeof o.color === "string" ? L.norm(o.color).split(",") : [], lightText = rgb.length > 2 && (+rgb[0] + +rgb[1] + +rgb[2]) / 3 > 180;
+      o.textBorderColor = lightText ? "rgba(17,26,29,0.6)" : "#ffffff"; if (!o.textBorderWidth) o.textBorderWidth = 2;
+    }
+    return o;
+  }
+  function patchCharts() {
+    var E = window.echarts; if (!E || !E.init || E.__msLight) return !!(E && E.__msLight);
+    var probe = document.createElement("div"); probe.style.cssText = "width:10px;height:10px;position:absolute;left:-99px;top:-99px"; document.body.appendChild(probe);
+    var inst, proto;
+    try { inst = E.init(probe); proto = Object.getPrototypeOf(inst); } catch (e) { proto = null; }
+    if (proto && proto.setOption) {
+      var orig = proto.setOption;
+      proto.setOption = function (opt) { var a = Array.prototype.slice.call(arguments); if (light()) try { a[0] = walk(opt, "", "", 0); } catch (e) {} return orig.apply(this, a); };
+      E.__msLight = true;
+    }
+    try { inst && inst.dispose(); } catch (e) {}
+    probe.remove();
+    return !!E.__msLight;
+  }
+  function redrawPage() {                                    // the pages redraw everything when the current language is chosen again
+    var b = document.querySelector("#sw-lang button.on") || document.querySelector("#sw-lang button");
+    if (b) try { b.click(); } catch (e) {}
+  }
+  function start() { if (patchCharts()) redrawPage(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
