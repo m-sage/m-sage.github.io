@@ -829,3 +829,10 @@ html:where(:not(.ms-embedded):not(.ms-dark)),:where(:root:not(.ms-embedded):not(
 :root:not(.ms-embedded):not(.ms-dark) .ms-cx-join:hover,:root:not(.ms-embedded):not(.ms-dark) .ms-cx-join:focus-visible{background:#095f59}
 :root:not(.ms-embedded):not(.ms-dark) .ms-cx-ask{border-color:#b9d9d4;background:#f1f9f7}
 :root:not(.ms-embedded):not(.ms-dark) .ms-cx-ask-a{color:#0b7a72}
+/* ---- One entrance (custom.js): the topic menu that replaces the three old tabs in the shared header ---- */
+.ms-tabs.ms-one{flex-wrap:wrap;gap:2px;border-radius:18px}
+.ms-tabs.ms-one .ms-tab{flex:0 0 auto;padding:6px 12px;letter-spacing:.01em;text-transform:none;font-size:13px}
+@media (max-width:980px){.ms-tabs.ms-one{justify-content:flex-start}}
+/* dark pages (inside MINERVA, or ?theme=dark): the active tab sits on a bright gradient, so its label is dark, as suite.css meant
+   (there "#msage-suite a{color:inherit}" outranks ".ms-tab.on" and left the label near-white on the gradient) */
+:root.ms-embedded #msage-suite .ms-tab.on,:root.ms-dark #msage-suite .ms-tab.on{color:#061018}
