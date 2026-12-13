@@ -418,5 +418,5 @@ window.MSAGE_LIGHT = (function () {
   function ready() { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start(); }
   window.addEventListener("hashchange", apply);
   if (window.MSAGE_MAP) ready();
-  else { var s = document.createElement("script"); s.src = me.replace(/custom\.js(\?.*)?$/, "map.js"); s.onload = ready; document.head.appendChild(s); }
+  else { var s = document.createElement("script"); s.src = me.replace(/custom\.js(\?.*)?$/, "map.js$1"); s.onload = ready; document.head.appendChild(s); }
 })();
