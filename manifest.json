@@ -1,22 +1,22 @@
 {
  "schema": "msage-site-package-1",
- "release": "2026.12.03",
- "as_of": "2026-12-01",
- "built_at": "2026-12-03T15:25Z",
+ "release": "2026.12.13",
+ "as_of": "2026-12-05",
+ "built_at": "2026-12-13T07:55Z",
  "public": true,
  "sources": {
-  "MSAGE_INSIGHTS": "950e15d8e96d20930cd8d215e0fc348ab758755567d5d61fbf939b241814d5fa",
-  "MSAGE_STORIES": "bbc5449a8c9ac96ce52ab4f51981081e247927fa168788b94c583e4aceb32457",
-  "MSAGE_DATA": "4c1807fcb538c57eb56fc0f46d482db2420a0328de949f98d2762309e5528643",
+  "MSAGE_INSIGHTS": "43a536dd28458ee27145ee78aa9edd12379281204e7a5fd7187227db68425d6e",
+  "MSAGE_STORIES": "26b8a74fa57016d14da9c926922be4fcf40431242e505c9638f7a375f3dd881b",
+  "MSAGE_DATA": "7cd8e1b08a77b47952c05bfd5c450f695b5bb1816cd1dfdf2e214565689e40b9",
   "MSAGE_INDUSTRY": "16908dbc5ebc0b0406044144cf361401e2b4355dc866ad871ddd5bce1455440e",
   "MSAGE_MOLECULAR": "91614d43d628ddb55e331009d2c2ace7af02682e3ab46d7eb96bde562c7ff896",
   "MSAGE_PREPRINTS": "3dc504ea79f1d3b605b3a4b33744ccc4bbe02501a3b8b3ad2607d3e1ae645e84",
   "MSAGE_METHODS": "6df383283a14f489de155b9882520b89f30591504c60c96ef6f60d74f1522dcf"
  },
- "papers_in_graph": 316561,
+ "papers_in_graph": 318038,
  "files": {
   "README.md": {
-   "sha256": "5f40cc8b49a071d622bcf42a52a04647ef7df71d6029452fbec1b48d01a6d9e6",
+   "sha256": "8eb13e415e0ac0ed9812b851b789a49af16163ec145ec6fd93dbe911478cc735",
    "bytes": 1653
   },
   "assets/cockpit.css": {
@@ -64,12 +64,12 @@
    "bytes": 79924
   },
   "cockpit.html": {
-   "sha256": "479974405584511e79754c456d2c3a9217d143fc4e96754f667d2786bf9ec659",
+   "sha256": "4facc105b1c97b84c0fa239fba70430d456d3deb30af5d989c1452d4ce75903c",
    "bytes": 9239
   },
   "data/msage-data.js": {
-   "sha256": "04e1f21b7b461ae8699ce9962d9e715707045ebde8188720c2425e78cd7fd9f9",
-   "bytes": 7564368
+   "sha256": "9ed5c83e74d3897f0dcd7236f7bbf9fcf1c64155df5bc3d555573d29a0a3f111",
+   "bytes": 7531661
   },
   "index.html": {
    "sha256": "ab7126d1346ec9a1692ab3acfe024ddb6213b3f47c918c6936c7713f2040e0ba",
@@ -80,13 +80,13 @@
    "bytes": 1422
   },
   "module.html": {
-   "sha256": "4ecd901b8debe453dd37f05ae226c19d40cf7e0a65133806183b92904b409a92",
+   "sha256": "92e508098fa1073ab062681e9e0b006e9c499bf8baf1d95e8af794788980b312",
    "bytes": 2225
   },
   "story.html": {
-   "sha256": "8437e688df31cc11c3761d7055d863fa35592d7c932e93a26d9a3ab7e651c9dc",
+   "sha256": "6e39f376ed54aa2bfa4b8b5ae6639be47cfae50dabea9df0bd052424745d4144",
    "bytes": 2634
   }
  },
- "total_bytes": 10569300
+ "total_bytes": 10536593
 }
