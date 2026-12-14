@@ -20,7 +20,7 @@
    "bytes": 2022
   },
   "all.html": {
-   "sha256": "4472201d363fd93fb56afda7bc0b7df6af17a6d3062e4123e7cbe969caedd224",
+   "sha256": "1a75029b76f247ab8f98e0ad33dd2d9f38e2fb9eaa89bc490661e3067feef2e6",
    "bytes": 1317
   },
   "assets/cockpit.css": {
@@ -32,8 +32,8 @@
    "bytes": 145429
   },
   "assets/custom.css": {
-   "sha256": "337a16be1ca2041fb43548e203afc33f829c4caa9810eb3cc5fe600da0ef65bf",
-   "bytes": 107294
+   "sha256": "816978122c5c5f3265731284047171bb8c35a1b575ad4e993b8666738608a4a3",
+   "bytes": 107674
   },
   "assets/custom.js": {
    "sha256": "840fc394763dca3cd85cadf68ac7137e8369b44fc59b47cd39be58c5a9fede43",
@@ -80,8 +80,8 @@
    "bytes": 11343
   },
   "assets/story.js": {
-   "sha256": "3112c72271ff96671286cd09ae8d433677ab01cae3d35da6d6a19a778c3907d5",
-   "bytes": 153636
+   "sha256": "d4b144733f8f61e8881492799eaec8e4c422d6946a1854ad4fc5d02444018ccb",
+   "bytes": 153640
   },
   "assets/suite.css": {
    "sha256": "ff141726bc9f5dbbaa415bab0f9c14f70d18fd99e3d3367bc9649cf79dc57b15",
@@ -92,7 +92,7 @@
    "bytes": 79924
   },
   "cockpit.html": {
-   "sha256": "ad022de5d94b572773b16dff37ca885878d508a00fa1e40bb7d59c389526dbc7",
+   "sha256": "362e576f2e5ae5923645b5cd28f74a3bb77118efba3fd98c42a2886dd7b27415",
    "bytes": 9236
   },
   "data/msage-data.js": {
@@ -100,7 +100,7 @@
    "bytes": 7531391
   },
   "index.html": {
-   "sha256": "5e6a972bc555860648a27bda5d121f290dbba71773d8f7998123cdfe42ead9b7",
+   "sha256": "cda561246985aedacce45dea2ef6afcc52d13eb28bce6115f9499f420ba30f80",
    "bytes": 1302
   },
   "messages.js": {
@@ -108,19 +108,19 @@
    "bytes": 1226
   },
   "module.html": {
-   "sha256": "e6c0a4657989d36c5c80a6531819835f6566a0e27a771cd9fcc432299c0e12a5",
+   "sha256": "4ac5e238ab2269b65e69130d58ad17231911e368025dea17824058f1381190f0",
    "bytes": 2220
   },
   "story.html": {
-   "sha256": "4b49f719704dcb8eb8bcb540e5d94af001edf849bb4f5472fa957f3c8fc637e3",
+   "sha256": "e7e2985e1c1e5a830c3ed000e4777ecfc84f6b7fbf369c5ffa3bb0a0414601d5",
    "bytes": 2631
   },
   "topic.html": {
-   "sha256": "0a9bb3e8cf2a9f48199641123ad51b99e2b7491be69a5a2df62e08eb7200c68a",
+   "sha256": "6a875d95427921cea8c48d3380ccabd14ddfb3acfb640f1715f806771f4e5b31",
    "bytes": 1303
   }
  },
- "total_bytes": 10807085,
+ "total_bytes": 10807469,
  "post_build_fixes": [
   "retractions: removed 1 list entry for retracted PMID 42236981 (rule: tools/apply_retractions.py)"
  ]

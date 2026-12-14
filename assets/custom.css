@@ -836,3 +836,8 @@ html:where(:not(.ms-embedded):not(.ms-dark)),:where(:root:not(.ms-embedded):not(
 /* dark pages (inside MINERVA, or ?theme=dark): the active tab sits on a bright gradient, so its label is dark, as suite.css meant
    (there "#msage-suite a{color:inherit}" outranks ".ms-tab.on" and left the label near-white on the gradient) */
 :root.ms-embedded #msage-suite .ms-tab.on,:root.ms-dark #msage-suite .ms-tab.on{color:#061018}
+
+/* story.html on phones and narrow windows (2026-12-13): the table of contents was hidden below 900px; show it as a
+   scrollable strip on its own line under the top bar, so readers can still jump between sections */
+@media (max-width:900px){body[data-suite="story"] .bar{flex-wrap:wrap}
+  body[data-suite="story"] .bar .toc{display:flex;order:10;flex:1 0 100%;padding-top:2px}}

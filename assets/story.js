@@ -386,7 +386,7 @@ const DRAW = {
     const N = ins.network || {taxa: [], diseases: [], edges: []};
     const maxT = Math.max(...N.taxa.map(t => t.w), 1), maxD = Math.max(...N.diseases.map(t => t.w), 1);
     chart("c-map", {tooltip: {formatter: p => p.dataType === "edge" ? `${esc(p.data.raw.s)} → ${esc(dname(p.data.raw.t))} · ${p.data.value}` : esc(p.data.name)},
-      series: [{type: "graph", layout: "force", roam: true, draggable: true,
+      series: [{type: "graph", layout: "force", roam: "move", draggable: true,
         data: N.diseases.map(x => ({id: "D:" + x.id, name: dname(x.id, x.label), symbolSize: 18 + 40 * Math.sqrt(x.w / maxD), itemStyle: {color: C.amber, shadowBlur: 16, shadowColor: "#fbbf2466"}, label: {show: true, color: "#fde68a", fontWeight: 700}}))
           .concat(N.taxa.map(x => ({id: "T:" + x.id, name: x.id, symbolSize: 7 + 24 * Math.sqrt(x.w / maxT), itemStyle: {color: C.teal}, label: {show: x.w > maxT * .2, color: "#99f6e4", fontStyle: "italic"}}))),
         links: N.edges.map(e => ({source: "T:" + e.s, target: "D:" + e.t, value: e.w, raw: e, lineStyle: {color: e.contested ? C.amber : e.score > 0 ? C.coral : C.sky, width: .6 + Math.sqrt(e.w) * .8, type: e.contested ? "dashed" : "solid", opacity: .5, curveness: .12}})),
@@ -412,7 +412,7 @@ const DRAW = {
     const cats = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 8).map(x => x[0]);
     chart("c-co", {tooltip: {formatter: p => p.dataType === "edge" ? `${p.data.value}` : `<b>${esc(p.data.name)}</b><br>${esc(p.data.raw.institution || "")}<br>${p.data.value} ${tx("papersN")}`},
       legend: {data: cats.concat(["…"]), textStyle: {color: C.muted}, type: "scroll", top: 0},
-      series: [{type: "graph", layout: "force", roam: true, draggable: true, top: 30,
+      series: [{type: "graph", layout: "force", roam: "move", draggable: true, top: 30,
         categories: cats.concat(["…"]).map((n, i) => ({name: n, itemStyle: {color: PAL[i % PAL.length]}})),
         data: top.map(r => ({id: r.id, name: r.label, value: r.papers, raw: r, category: Math.max(0, cats.indexOf(r.country || "—")) === -1 ? cats.length : (cats.indexOf(r.country || "—") < 0 ? cats.length : cats.indexOf(r.country || "—")),
           symbolSize: 5 + Math.sqrt(r.papers) * 3.2, label: {show: r.papers >= 20, color: C.text, fontSize: 10}})),
