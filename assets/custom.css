@@ -874,3 +874,4 @@ html:where(:not(.ms-embedded):not(.ms-dark)),:where(:root:not(.ms-embedded):not(
 :root:not(.ms-embedded):not(.ms-dark) .ms-meet-box input,:root:not(.ms-embedded):not(.ms-dark) .ms-meet-box select,
 :root:not(.ms-embedded):not(.ms-dark) .ms-meet-box textarea{background:#fff;border-color:#cfd8db;color:#111a1d}
 :root:not(.ms-embedded):not(.ms-dark) .ms-meet-msg{color:#9a6700}
+.ms-meet-msg a{color:inherit;font-weight:600;text-decoration:underline}

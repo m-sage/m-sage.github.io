@@ -432,28 +432,28 @@ window.MSAGE_MEET = window.MSAGE_MEET || { endpoint: "https://script.google.com/
   "use strict";
   var root = document.documentElement;
   var T = {
-    en: {btn: "Meet the developers", short: "Meet us", ch: "Talk with the people who build M-SAGE", cp: "Questions, a research collaboration, or feedback on the site? Ask for a short meeting and we will reply by e-mail.", cb: "Request a meeting", h: "Meet the developers", p: "Interested in M-SAGE? Ask for a short meeting with the team that builds it.",
+    en: {btn: "Meet the developers", away: "This form cannot be sent from inside this page. Please open it here:", short: "Meet us", ch: "Talk with the people who build M-SAGE", cp: "Questions, a research collaboration, or feedback on the site? Ask for a short meeting and we will reply by e-mail.", cb: "Request a meeting", h: "Meet the developers", p: "Interested in M-SAGE? Ask for a short meeting with the team that builds it.",
          name: "Your name", email: "Your e-mail", org: "Affiliation (optional)", topic: "What would you like to talk about?",
          topics: ["Research collaboration", "Using M-SAGE data or methods", "Feedback on the site", "Something else"],
          when: "Preferred days and times (optional, with your time zone)", msg: "Message", send: "Send request", cancel: "Cancel",
          note: "Your details go only to the M-SAGE team, who will reply to you by e-mail.",
          ok: "Thank you. Your request was sent; we will reply by e-mail.", fail: "Sorry, the request could not be sent. Please try again later.",
          need: "Please fill in your name, a valid e-mail and a message.", sending: "Sending…"},
-    ko: {btn: "개발자와 만나기", short: "미팅 요청", ch: "M-SAGE를 만드는 사람들과 이야기해 보세요", cp: "궁금한 점, 연구 협력, 사이트에 대한 의견이 있으신가요? 짧은 미팅을 요청하시면 이메일로 답장드립니다.", cb: "미팅 요청하기", h: "개발자와 만나기", p: "M-SAGE에 관심이 있으신가요? 만드는 팀과 짧은 미팅을 요청하세요.",
+    ko: {btn: "개발자와 만나기", away: "이 화면 안에서는 요청을 보낼 수 없습니다. 여기에서 열어 주세요:", short: "미팅 요청", ch: "M-SAGE를 만드는 사람들과 이야기해 보세요", cp: "궁금한 점, 연구 협력, 사이트에 대한 의견이 있으신가요? 짧은 미팅을 요청하시면 이메일로 답장드립니다.", cb: "미팅 요청하기", h: "개발자와 만나기", p: "M-SAGE에 관심이 있으신가요? 만드는 팀과 짧은 미팅을 요청하세요.",
          name: "이름", email: "이메일", org: "소속 (선택)", topic: "어떤 이야기를 나누고 싶으신가요?",
          topics: ["연구 협력", "M-SAGE 자료나 방법 활용", "사이트에 대한 의견", "기타"],
          when: "가능한 요일과 시간 (선택, 시간대 포함)", msg: "메시지", send: "요청 보내기", cancel: "취소",
          note: "입력하신 내용은 M-SAGE 팀에게만 전달되며, 팀이 이메일로 답장드립니다.",
          ok: "감사합니다. 요청을 보냈습니다. 이메일로 답장드리겠습니다.", fail: "죄송합니다. 요청을 보내지 못했습니다. 잠시 후 다시 시도해 주세요.",
          need: "이름, 올바른 이메일, 메시지를 입력해 주세요.", sending: "보내는 중…"},
-    it: {btn: "Incontra gli sviluppatori", short: "Incontriamoci", ch: "Parla con chi sviluppa M-SAGE", cp: "Domande, una collaborazione di ricerca o commenti sul sito? Chiedi un breve incontro: ti risponderemo via e-mail.", cb: "Chiedi un incontro", h: "Incontra gli sviluppatori", p: "Ti interessa M-SAGE? Chiedi un breve incontro con il team che lo sviluppa.",
+    it: {btn: "Incontra gli sviluppatori", away: "Non è possibile inviare il modulo da questa pagina. Aprilo qui:", short: "Incontriamoci", ch: "Parla con chi sviluppa M-SAGE", cp: "Domande, una collaborazione di ricerca o commenti sul sito? Chiedi un breve incontro: ti risponderemo via e-mail.", cb: "Chiedi un incontro", h: "Incontra gli sviluppatori", p: "Ti interessa M-SAGE? Chiedi un breve incontro con il team che lo sviluppa.",
          name: "Nome", email: "E-mail", org: "Affiliazione (facoltativa)", topic: "Di che cosa vorresti parlare?",
          topics: ["Collaborazione di ricerca", "Uso di dati o metodi di M-SAGE", "Commenti sul sito", "Altro"],
          when: "Giorni e orari preferiti (facoltativo, con il fuso orario)", msg: "Messaggio", send: "Invia richiesta", cancel: "Annulla",
          note: "I tuoi dati arrivano solo al team di M-SAGE, che ti risponderà via e-mail.",
          ok: "Grazie. La richiesta è stata inviata; risponderemo via e-mail.", fail: "Spiacenti, non è stato possibile inviare la richiesta. Riprova più tardi.",
          need: "Inserisci nome, un'e-mail valida e un messaggio.", sending: "Invio…"},
-    fr: {btn: "Rencontrer l'équipe", short: "Nous rencontrer", ch: "Parlez avec l'équipe qui construit M-SAGE", cp: "Une question, une collaboration de recherche ou un avis sur le site ? Demandez une courte réunion : nous vous répondrons par e-mail.", cb: "Demander une réunion", h: "Rencontrer l'équipe", p: "M-SAGE vous intéresse ? Demandez une courte réunion avec l'équipe qui le développe.",
+    fr: {btn: "Rencontrer l'équipe", away: "Ce formulaire ne peut pas être envoyé depuis cette page. Ouvrez-le ici :", short: "Nous rencontrer", ch: "Parlez avec l'équipe qui construit M-SAGE", cp: "Une question, une collaboration de recherche ou un avis sur le site ? Demandez une courte réunion : nous vous répondrons par e-mail.", cb: "Demander une réunion", h: "Rencontrer l'équipe", p: "M-SAGE vous intéresse ? Demandez une courte réunion avec l'équipe qui le développe.",
          name: "Nom", email: "E-mail", org: "Affiliation (facultatif)", topic: "De quoi aimeriez-vous parler ?",
          topics: ["Collaboration de recherche", "Utiliser les données ou méthodes de M-SAGE", "Avis sur le site", "Autre chose"],
          when: "Jours et horaires préférés (facultatif, avec votre fuseau horaire)", msg: "Message", send: "Envoyer la demande", cancel: "Annuler",
@@ -469,6 +469,15 @@ window.MSAGE_MEET = window.MSAGE_MEET || { endpoint: "https://script.google.com/
     return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(u) ? u : "";
   }
   function on() { return !!endpoint(); }
+  // Inside another site (MINERVA) the host page may not let M-SAGE reach the web app (its security policy lists the
+  // addresses a page may talk to). Then the form opens on m-sage.github.io in a new tab, where it always works.
+  // As soon as the host allows script.google.com and script.googleusercontent.com, the form sends in place again.
+  var HOME = "https://m-sage.github.io/";
+  var framed = (function () { try { return window.top !== window.self; } catch (e) { return true; } })() ||
+               location.origin !== "https://m-sage.github.io";
+  var blocked = false;
+  function homeUrl() { return HOME + "?meet=1&lang=" + lang(); }
+  if (framed && on() && window.fetch) { try { fetch(endpoint(), {method: "GET", mode: "no-cors"}).catch(function () { blocked = true; }); } catch (e) { blocked = true; } }
   var ICON = '<svg class="ms-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>';
 
   function button() {
@@ -486,6 +495,7 @@ window.MSAGE_MEET = window.MSAGE_MEET || { endpoint: "https://script.google.com/
   }
 
   function open() {
+    if (blocked) { var nw = null; try { nw = window.open(homeUrl(), "_blank"); if (nw) nw.opener = null; } catch (e) {} if (nw) return; }
     var old = document.getElementById("ms-meet-dlg"); if (old) old.remove();
     var d = document.createElement("div"); d.id = "ms-meet-dlg"; d.className = "ms-meet-back"; d.setAttribute("lang", lang());
     d.innerHTML = '<form class="ms-meet-box" role="dialog" aria-modal="true" aria-labelledby="ms-meet-h" novalidate>' +
@@ -518,7 +528,12 @@ window.MSAGE_MEET = window.MSAGE_MEET || { endpoint: "https://script.google.com/
       fetch(endpoint(), {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(v), redirect: "follow"})
         .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return r.json ? r.json().catch(function () { return {}; }) : {}; })
         .then(function (j) { if (!j || j.ok !== true) throw new Error((j && j.error) || "not sent"); f.innerHTML = '<h2>' + esc(w("h")) + "</h2><p>" + esc(w("ok")) + '</p><div class="ms-meet-row"><button type="button" class="ms-meet-cancel">OK</button></div>'; })
-        .catch(function () { msg.textContent = w("fail"); send.disabled = false; });
+        .catch(function () {
+          send.disabled = false;
+          if (!framed) { msg.textContent = w("fail"); return; }
+          blocked = true;                 // cannot send from inside this page: offer the same form on m-sage.github.io
+          msg.innerHTML = esc(w("away")) + ' <a href="' + esc(homeUrl()) + '" target="_blank" rel="noopener">m-sage.github.io</a>';
+        });
     });
     setTimeout(function () { var i = f.querySelector('input[name="name"]'); if (i) i.focus(); }, 30);
   }
@@ -543,6 +558,10 @@ window.MSAGE_MEET = window.MSAGE_MEET || { endpoint: "https://script.google.com/
 
   function start() {
     button(); card();
+    if (!framed && on() && /[?&]meet=1(&|$)/.test(location.search)) {       // arrived from the button inside MINERVA
+      open();
+      try { var q = new URLSearchParams(location.search); q.delete("meet"); q = q.toString(); history.replaceState(null, "", location.pathname + (q ? "?" + q : "") + location.hash); } catch (e) {}
+    }
     var bar = document.getElementById("msage-suite");
     if (bar && window.MutationObserver) new MutationObserver(button).observe(bar, {childList: true, subtree: true});
     if (window.MutationObserver) new MutationObserver(function () { button(); card(); }).observe(root, {attributes: true, attributeFilter: ["lang"]});
