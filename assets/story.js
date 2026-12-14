@@ -590,9 +590,24 @@ function load() {
 }
 /* a link such as story#s-trends: the sections are built here, so go to the asked one once they exist and again when the data has filled the page (unless the reader already moved) */
 let hashGo = /^#s-[a-z_]+$/.test(location.hash || "") ? location.hash.slice(1) : null;
+/* 2026-12-13 fix: sections are drawn only when they come into view, so the ones above the target grew after the jump and pushed
+   the target away (and smooth scrolling never finished). Now every section up to the target is drawn first, the page jumps
+   without animation, and it keeps the target at the top for about three seconds while charts and data finish (until the
+   reader scrolls, touches or types). */
+let pinning = 0;
+function pin(el) {
+  const run = ++pinning; let n = 0;
+  const go = () => { if (run !== pinning) return;
+    const y = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 70);
+    if (Math.abs(window.scrollY - y) > 2) { try { window.scrollTo({top: y, behavior: "instant"}); } catch (e) { window.scrollTo(0, y); } }
+    if (++n < 30) setTimeout(go, 100); };
+  go();
+}
 function toHash() { if (!hashGo) return; const el = document.getElementById(hashGo); if (!el) { hashGo = null; return; }
-  if (ORDER.includes(hashGo.slice(2))) { if (!rendered.has(hashGo.slice(2))) renderSection(hashGo.slice(2)); el.classList.add("in"); } try { el.scrollIntoView(); } catch (e) {} }
-["wheel", "touchstart", "keydown"].forEach(ev => window.addEventListener(ev, () => { hashGo = null; }, {passive: true, once: true}));
+  const k = ORDER.indexOf(hashGo.slice(2));
+  if (k >= 0) ORDER.slice(0, k + 1).forEach(id => { if (!rendered.has(id)) renderSection(id); const s = document.getElementById("s-" + id); if (s) s.classList.add("in"); });
+  pin(el); }
+["wheel", "touchstart", "keydown"].forEach(ev => window.addEventListener(ev, () => { hashGo = null; pinning++; }, {passive: true, once: true}));
 window.addEventListener("hashchange", () => { hashGo = /^#s-[a-z_]+$/.test(location.hash || "") ? location.hash.slice(1) : null; toHash(); hashGo = null; });
 function start() {
   toggles(); build(); hero(); toHash(); load().then(() => { toHash(); hashGo = null; });
