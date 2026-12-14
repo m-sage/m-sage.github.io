@@ -569,3 +569,138 @@ window.MSAGE_MEET = window.MSAGE_MEET || { endpoint: "https://script.google.com/
   window.MSAGE_MEET_OPEN = open;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
+
+/* ---- Guided tour of the cockpit (2026-12-14): shows what M-SAGE does by walking over the real cockpit, one part at a time.
+   A light frame moves from part to part while a card at the bottom explains it; it plays by itself (Back / Pause / Next, arrow
+   keys, Esc). The panels explain themselves: their title, subtitle and "?" help text are read from the page, so the tour is
+   always in the chosen language and reading level and never says something the cockpit does not. Only the six framing
+   steps have their own words (below, 4 languages). Starts from "Take the tour" on the home page (cockpit.html?tour=1) or
+   from the button next to the language switch. */
+(function () {
+  var root = document.documentElement;
+  if (!document.body || document.body.getAttribute("data-suite") !== "cockpit" || !document.querySelector(".cockpit")) return;
+  var T = {
+    en: {start: "Take the tour", back: "Back", next: "Next", done: "Finish", pause: "Pause", play: "Play", close: "Close the tour", home: "Go to the start page",
+         introT: "Welcome to the M-SAGE cockpit", intro: "Everything M-SAGE has learned from the papers, on one screen. This tour shows each part in turn. It takes about 90 seconds.",
+         togT: "Language and reading level", tog: "Choose your language here. Then choose how things are explained, from the simplest level to the one for researchers.",
+         briefT: "Today in one sentence", brief: "The most notable things right now, written at the reading level you chose.",
+         persT: "Quick starts", pers: "Four shortcuts: for researchers, for pharma and biotech, for clinicians and the public, and one search across everything.",
+         gaugeT: "How much has been read", gauge: "Live counters: the papers collected so far and how fast the AI is reading them.",
+         dockT: "Go deeper", dock: "From here you can open the one-page story, the Insight Lab and the researcher ranking. Each panel also links to its full view."},
+    ko: {start: "둘러보기 시작", back: "이전", next: "다음", done: "마침", pause: "멈춤", play: "재생", close: "둘러보기 닫기", home: "첫 화면으로",
+         introT: "M-SAGE 조종석에 오신 것을 환영합니다", intro: "M-SAGE가 논문에서 알아낸 모든 것을 한 화면에 모았습니다. 지금부터 각 부분을 차례로 보여 드립니다. 약 90초 걸립니다.",
+         togT: "언어와 설명 수준", tog: "여기에서 언어를 고르세요. 그다음 설명 수준을 고르세요. 가장 쉬운 단계부터 연구자용 단계까지 있습니다.",
+         briefT: "오늘의 한 문장 요약", brief: "지금 가장 눈에 띄는 내용을, 고른 설명 수준에 맞춰 보여 줍니다.",
+         persT: "빠른 시작", pers: "네 가지 지름길입니다. 연구자용, 제약·바이오 기업용, 의료진과 일반인용, 그리고 전체를 한 번에 찾는 검색입니다.",
+         gaugeT: "얼마나 읽었나", gauge: "지금까지 모은 논문 수와 인공지능이 읽는 속도를 실시간으로 보여 줍니다.",
+         dockT: "더 깊이 보기", dock: "여기에서 한 페이지 이야기, 인사이트 랩, 연구자 순위를 열 수 있습니다. 각 패널에도 전체 화면으로 가는 링크가 있습니다."},
+    it: {start: "Fai il tour", back: "Indietro", next: "Avanti", done: "Fine", pause: "Pausa", play: "Riprendi", close: "Chiudi il tour", home: "Vai alla pagina iniziale",
+         introT: "Benvenuti nel cruscotto di M-SAGE", intro: "Tutto ciò che M-SAGE ha imparato dagli articoli, in una sola schermata. Questo tour mostra ogni parte, una alla volta. Dura circa 90 secondi.",
+         togT: "Lingua e livello di lettura", tog: "Scegli qui la lingua. Poi scegli come vengono spiegate le cose, dal livello più semplice a quello per i ricercatori.",
+         briefT: "Oggi in una frase", brief: "Le cose più notevoli in questo momento, scritte al livello di lettura che hai scelto.",
+         persT: "Avvio rapido", pers: "Quattro scorciatoie: per i ricercatori, per aziende farmaceutiche e biotech, per medici e pubblico, e una ricerca su tutto.",
+         gaugeT: "Quanto è stato letto", gauge: "Contatori in tempo reale: gli articoli raccolti finora e la velocità con cui l'IA li legge.",
+         dockT: "Per approfondire", dock: "Da qui puoi aprire la storia in una pagina, il laboratorio di analisi e la classifica dei ricercatori. Anche ogni pannello ha un link alla sua vista completa."},
+    fr: {start: "Suivre la visite", back: "Retour", next: "Suivant", done: "Terminer", pause: "Pause", play: "Reprendre", close: "Fermer la visite", home: "Aller à la page d'accueil",
+         introT: "Bienvenue dans le cockpit de M-SAGE", intro: "Tout ce que M-SAGE a appris des articles, sur un seul écran. Cette visite montre chaque partie, l'une après l'autre. Elle dure environ 90 secondes.",
+         togT: "Langue et niveau de lecture", tog: "Choisissez ici votre langue. Choisissez ensuite le niveau d'explication, du plus simple à celui destiné aux chercheurs.",
+         briefT: "Aujourd'hui en une phrase", brief: "Les points les plus marquants du moment, rédigés au niveau de lecture choisi.",
+         persT: "Démarrage rapide", pers: "Quatre raccourcis : pour les chercheurs, pour la pharma et la biotech, pour les cliniciens et le public, et une recherche sur l'ensemble.",
+         gaugeT: "Ce qui a été lu", gauge: "Compteurs en direct : les articles collectés jusqu'ici et la vitesse à laquelle l'IA les lit.",
+         dockT: "Aller plus loin", dock: "D'ici, vous pouvez ouvrir l'histoire en une page, le laboratoire d'analyse et le classement des chercheurs. Chaque panneau renvoie aussi vers sa vue complète."}
+  };
+  function lang() { var l = root.lang || ""; return /^ko/.test(l) ? "ko" : /^it/.test(l) ? "it" : /^fr/.test(l) ? "fr" : "en"; }
+  function w(k) { return (T[lang()] || T.en)[k]; }
+  function q(s) { return document.querySelector(s); }
+  var STEPS = [{t: "introT", x: "intro"}, {sel: ".topbar .toggles", t: "togT", x: "tog"}, {sel: "#brief", t: "briefT", x: "brief"}, {sel: "#personas", t: "persT", x: "pers"},
+    {sel: "#explore", own: ["#explore-h", "#explore-sub"]}, {sel: ".gauges", t: "gaugeT", x: "gauge"},
+    {sel: "#p-cons"}, {sel: "#p-rise"}, {sel: "#p-next"}, {sel: "#p-radar"}, {sel: "#p-feed"}, {sel: "#p-world"}, {sel: "#p-people"}, {sel: "#p-backfill"}, {sel: "#p-gaps"},
+    {sel: "#p-log"}, {sel: "#p-industry"}, {sel: ".dock", t: "dockT", x: "dock"}];
+  function shown(el) { return !!el && el.getClientRects().length > 0 && el.offsetHeight > 8; }
+  function clean(s) { return String(s || "").replace(/[↗→]/g, "").replace(/\s+/g, " ").trim(); }
+  function words(s) {                                    // the title and the text of one step, in the page's language
+    if (s.t) return [w(s.t), w(s.x)];
+    if (s.own) return [clean((q(s.own[0]) || {}).textContent), clean((q(s.own[1]) || {}).textContent)];
+    var el = q(s.sel), b = el.querySelector(".ph b"), sub = el.querySelector(".ph > span"), tip = el.querySelector(".ph .q[data-tip]");
+    var body = clean(sub && sub.textContent), more = clean(tip && tip.getAttribute("data-tip"));
+    return [clean(b && b.textContent), body + (more && more !== body ? (!body ? "" : /[.!?。]$/.test(body) ? " " : ". ") + more : "")];
+  }
+  var calm = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var list = [], cur = 0, playing = false, timer = null, watch = null, hole = null, card = null;
+
+  function place(scroll) {                               // put the light frame on the current part (and bring it into view)
+    if (!hole) return;
+    var s = list[cur], el = s.sel && q(s.sel), doc = root.getBoundingClientRect();
+    if (!el) { hole.style.top = (window.innerHeight / 2 - doc.top) + "px"; hole.style.left = (window.innerWidth / 2) + "px"; hole.style.width = hole.style.height = "0px";
+      if (scroll) window.scrollTo({top: 0, behavior: calm ? "auto" : "smooth"}); return; }
+    var r = el.getBoundingClientRect(), top = r.top - doc.top, room = window.innerHeight - card.offsetHeight - 30;
+    hole.style.top = (top - 6) + "px"; hole.style.left = (r.left - doc.left - 6) + "px"; hole.style.width = (r.width + 12) + "px"; hole.style.height = (r.height + 12) + "px";
+    if (scroll) window.scrollTo({top: Math.max(0, r.height + 24 <= room ? top - (room - r.height) / 2 : top - 14), behavior: calm ? "auto" : "smooth"});
+  }
+  function run() {                                       // the progress line; at its end the tour moves on by itself
+    clearTimeout(timer); var bar = card.querySelector(".ms-tour-bar i"), pp = card.querySelector(".ms-tour-pp");
+    pp.textContent = w(playing ? "pause" : "play"); bar.style.transition = "none"; bar.style.width = "0";
+    if (!playing || cur >= list.length - 1) return;
+    var ms = Math.max(5000, Math.min(11000, 3200 + 55 * card.querySelector("p").textContent.length));
+    void bar.offsetWidth; bar.style.transition = "width " + ms + "ms linear"; bar.style.width = "100%";
+    timer = setTimeout(function () { show(cur + 1); }, ms);
+  }
+  function show(i) {
+    cur = Math.max(0, Math.min(list.length - 1, i));
+    var t = words(list[cur]), last = cur === list.length - 1;
+    card.querySelector(".ms-tour-n").textContent = (cur + 1) + " / " + list.length;
+    card.querySelector("h2").textContent = t[0]; card.querySelector("p").textContent = t[1];
+    card.querySelector(".ms-tour-back").textContent = w("back"); card.querySelector(".ms-tour-back").disabled = cur === 0;
+    card.querySelector(".ms-tour-next").textContent = w(last ? "done" : "next");
+    card.querySelector(".ms-tour-home").textContent = w("home"); card.querySelector(".ms-tour-x").setAttribute("aria-label", w("close"));
+    card.classList.toggle("last", last); card.setAttribute("lang", lang());
+    place(true); run();
+  }
+  function stop() {
+    if (!card) return;
+    clearTimeout(timer); clearInterval(watch); hole.remove(); card.remove(); hole = card = null; root.classList.remove("ms-touring");
+    try { localStorage.setItem("msage.tour", "seen"); } catch (e) {}
+    try { var p = new URLSearchParams(location.search); if (p.has("tour")) { p.delete("tour"); p = p.toString(); history.replaceState(null, "", location.pathname + (p ? "?" + p : "") + location.hash); } } catch (e) {}
+    var b = q(".ms-tour-start"); if (b) b.focus();
+  }
+  function start() {
+    if (card) return;
+    list = STEPS.filter(function (s) { return !s.sel || shown(q(s.sel)); });
+    hole = document.createElement("div"); hole.className = "ms-tour-hole"; hole.setAttribute("aria-hidden", "true");
+    card = document.createElement("div"); card.className = "ms-tour-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-label", w("start"));
+    card.innerHTML = '<div class="ms-tour-bar"><i></i></div><div class="ms-tour-top"><span class="ms-tour-n"></span><button type="button" class="ms-tour-x">×</button></div>' +
+      '<h2 aria-live="polite"></h2><p></p><div class="ms-tour-row"><button type="button" class="ms-tour-back"></button><button type="button" class="ms-tour-pp"></button>' +
+      '<a class="ms-tour-home" href="index.html"></a><button type="button" class="ms-tour-next"></button></div>';
+    document.body.appendChild(hole); document.body.appendChild(card); root.classList.add("ms-touring");
+    card.addEventListener("click", function (e) {
+      var b = e.target.closest("button, a"); if (!b) return;
+      if (b.classList.contains("ms-tour-x")) stop();
+      else if (b.classList.contains("ms-tour-back")) show(cur - 1);
+      else if (b.classList.contains("ms-tour-next")) { if (cur === list.length - 1) stop(); else show(cur + 1); }
+      else if (b.classList.contains("ms-tour-pp")) { playing = !playing; run(); }
+      else if (b.classList.contains("ms-tour-home")) { try { localStorage.setItem("msage.tour", "seen"); } catch (e2) {} }
+    });
+    watch = setInterval(function () { place(false); }, 500);       // charts that arrive late move the parts: keep the frame on its part
+    playing = !calm; show(0); card.querySelector(".ms-tour-next").focus();
+  }
+  document.addEventListener("keydown", function (e) {
+    if (!card || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || "")) return;
+    if (e.key === "Escape") stop(); else if (e.key === "ArrowRight") show(cur + 1); else if (e.key === "ArrowLeft") show(cur - 1);
+  });
+  ["wheel", "touchmove"].forEach(function (ev) {                    // the reader scrolls by hand: stop moving on by itself
+    window.addEventListener(ev, function (e) { if (card && playing && !(e.target.closest && e.target.closest(".ms-tour-card"))) { playing = false; run(); } }, {passive: true}); });
+  window.addEventListener("resize", function () { place(false); });
+  new MutationObserver(function () { if (card) show(cur); button(); }).observe(root, {attributes: true, attributeFilter: ["lang"]});
+
+  function button() {                                    // "Take the tour", next to the language and level switches
+    var bar = q(".topbar .toggles"); if (!bar) return;
+    var b = bar.querySelector(".ms-tour-start");
+    if (!b) { b = document.createElement("button"); b.type = "button"; b.className = "ms-tour-start"; bar.appendChild(b); b.addEventListener("click", start); }
+    b.textContent = "▶ " + w("start");
+  }
+  window.MSAGE_TOUR = {start: start, stop: stop};
+  button();
+  if (/[?&]tour=1(&|$)/.test(location.search)) {                    // arrived from the home page: begin once the panels are drawn
+    var tries = 0, wait = setInterval(function () { if (++tries > 12 || (q("#cons") && q("#cons").children.length)) { clearInterval(wait); start(); } }, 250);
+  }
+})();

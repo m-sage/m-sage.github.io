@@ -77,6 +77,10 @@
           fr: "Cherchez un microbe, une pathologie, un médicament ou un numéro d'essai. Ou choisissez l'une des six questions ci-dessous."},
     ph: {en: "Try: Akkermansia, butyrate, Rebyota…", ko: "예: Akkermansia, butyrate, Rebyota…", it: "Prova: Akkermansia, butyrate, Rebyota…", fr: "Essayez : Akkermansia, butyrate, Rebyota…"},
     search: {en: "Search", ko: "검색", it: "Cerca", fr: "Rechercher"},
+    /* the button that starts the guided tour of the cockpit (custom.js); large on a first visit, small once the tour was seen */
+    tourBtn: {en: "Take the tour", ko: "둘러보기 시작", it: "Fai il tour", fr: "Suivre la visite"},
+    tourSub: {en: "Everything M-SAGE does, shown on one screen · about 90 seconds", ko: "M-SAGE의 모든 기능을 한 화면에서 보여 드립니다 · 약 90초",
+              it: "Tutto ciò che fa M-SAGE, in una sola schermata · circa 90 secondi", fr: "Tout ce que fait M-SAGE, sur un seul écran · environ 90 secondes"},
     tryit: {en: "Try", ko: "예시", it: "Prova", fr: "Essayez"},
     inside: {en: "{n} things inside", ko: "화면 {n}개", it: "{n} contenuti", fr: "{n} contenus"},
     open: {en: "Open →", ko: "열기 →", it: "Apri →", fr: "Ouvrir →"},
@@ -258,7 +262,8 @@
   function home() {
     var n = F ? fmt(F.papers) : "…";
     return switches(false) + '<section class="e-hero"><div class="e-eyebrow">' + esc(t("eyebrow")) + "</div><h1>" + esc(t("h1a", {n: n})) + "<br><em>" + esc(t("h1b")) + "</em></h1>" +
-      '<p class="e-sub">' + esc(t("sub")) + '</p><form class="e-search" id="e-form" role="search"><input id="e-q" type="search" placeholder="' + esc(t("ph")) + '" aria-label="' + esc(t("search")) + '" autocomplete="off"><button>' + esc(t("search")) + "</button></form>" +
+      '<p class="e-sub">' + esc(t("sub")) + '</p><div class="e-tour"><a class="e-tour-btn' + (store.get("msage.tour") === "seen" ? " seen" : "") +
+      '" href="cockpit.html?tour=1&amp;lang=' + lang + '"><span class="e-tour-play" aria-hidden="true">▶</span><span><b>' + esc(t("tourBtn")) + "</b><small>" + esc(t("tourSub")) + '</small></span></a></div><form class="e-search" id="e-form" role="search"><input id="e-q" type="search" placeholder="' + esc(t("ph")) + '" aria-label="' + esc(t("search")) + '" autocomplete="off"><button>' + esc(t("search")) + "</button></form>" +
       '<div class="e-tries"><span>' + esc(t("tryit")) + "</span>" + ["Akkermansia", "Butyrate", "Ulcerative colitis", "Rebyota"].map(function (q) { return '<button type="button" class="e-chip" data-ms-omni="' + q + '">' + q + "</button>"; }).join("") + "</div></section>" +
       '<section class="e-grid">' + CARDS.map(function (k) { var tp = topic(k); if (!tp) return "";
         return '<a class="e-card" href="topic.html?t=' + k + '">' + icon(k) + "<h2>" + esc(K(tp.title)) + "</h2><p>" + esc(K(tp.line)) + '</p><div class="e-fact">' + esc(cardFact(k)) + '</div><div class="e-more"><span>' +

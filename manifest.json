@@ -20,7 +20,7 @@
    "bytes": 2022
   },
   "all.html": {
-   "sha256": "b84556e7a07130a963a0e58b8cf4ee50410bea236e76bdce7586e0b35751e745",
+   "sha256": "2abaf3b24f7e9adb0cdef8c44012c6b793b0caa0dc1aac8d6ddb63f90ef8944c",
    "bytes": 1317
   },
   "assets/cockpit.css": {
@@ -32,24 +32,24 @@
    "bytes": 145429
   },
   "assets/custom.css": {
-   "sha256": "6a5f710abed795ad6b37bbb35c2c3caa322df52ac16f74842b967876801203d2",
-   "bytes": 111360
+   "sha256": "493e7c28e721d6dc9654259d609c80ed377d334f74ce360c44dddd02a849363c",
+   "bytes": 114117
   },
   "assets/custom.js": {
-   "sha256": "588ac14f543405a6d7bf9a571a10bad705cf15f9070e79262cf1f03553043fc3",
-   "bytes": 45482
+   "sha256": "e2500e2ce93ce82d47fe38395ac6a16ce1ce5701f598e4c643e53db95abf5fd1",
+   "bytes": 59212
   },
   "assets/echarts.min.js": {
    "sha256": "b66b25aeb4df84e33199dc21694014d336d222cbd9deb0e5a7c14bd6aa0d0fd0",
    "bytes": 1121883
   },
   "assets/entrance.css": {
-   "sha256": "b6380bd9e9e96c822c38e69e644324bf50251400dec27f24d42e8a9c89c8125b",
-   "bytes": 11497
+   "sha256": "2d31809e718a8ead43663bf39d5919daff8a354cf15874f6bfd1faec420821d9",
+   "bytes": 13022
   },
   "assets/entrance.js": {
-   "sha256": "73951bf2f36d95534cc6781939e6b5b0e5d70e339ac1500f7352692a62ec4d51",
-   "bytes": 40430
+   "sha256": "166eaec42478d089b5ff786958b770ade04a7391b9f3713ec4b31287a909110c",
+   "bytes": 41305
   },
   "assets/fonts/Geist-OFL.txt": {
    "sha256": "71609cbb5c78b5870d712eab73a31d76622635c6ed034ab5cee3b9ecbda8685f",
@@ -92,7 +92,7 @@
    "bytes": 79924
   },
   "cockpit.html": {
-   "sha256": "85ec4ca5c112aa2a93ce87b9e53d7835bbb9bf93cd1d94ed6051327942f1ed1e",
+   "sha256": "caf4b32e4530c4cd50c72d6758ccba636ab6fd939ee912569b56b42b67857c67",
    "bytes": 9236
   },
   "data/msage-data.js": {
@@ -100,7 +100,7 @@
    "bytes": 7531391
   },
   "index.html": {
-   "sha256": "e434d9d25fe4376b17812d3b20c81311db5e2c2377b2baece6830f156fdcdd0d",
+   "sha256": "9d92822af083827d4a086f1776af53430841dbe7014f660693a1265b89349812",
    "bytes": 1302
   },
   "messages.js": {
@@ -108,19 +108,19 @@
    "bytes": 1226
   },
   "module.html": {
-   "sha256": "53d631fa988632f6acc36ed978735a352a4504f46def96f8548dd48f176b4c47",
+   "sha256": "f2c2a336bd4e7dd63292c2fcdf8e4e17a24ead5ce6b08fe57670dc2dc49bc4aa",
    "bytes": 2220
   },
   "story.html": {
-   "sha256": "52aa4122243bc9abdeeb325acb639e281be68eea4dff6d118e53e1d849955078",
+   "sha256": "8e296b6c4041be571c08d8c153a5001139eb9fb642253ba547d0ce5645d3d820",
    "bytes": 2631
   },
   "topic.html": {
-   "sha256": "3610001b1f824787e9f9c545937b83b03ad5b2838a863867ef1bdf759b039d25",
+   "sha256": "464db8d407663b9f49a47d039cf4d7e8123cf8498138b79e59a92d1b4e3ff9ea",
    "bytes": 1303
   }
  },
- "total_bytes": 10825349,
+ "total_bytes": 10844236,
  "post_build_fixes": [
   "retractions: removed 1 list entry for retracted PMID 42236981 (rule: tools/apply_retractions.py)"
  ]

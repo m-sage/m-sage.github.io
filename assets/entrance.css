@@ -133,4 +133,16 @@ body[data-suite="home"] *, body[data-suite="home"] *::before { box-sizing: borde
   .e-search { padding-left: 16px; }
   .e-date { margin-left: 0; width: 100%; }
 }
-@media (prefers-reduced-motion: reduce) { .e-card { transition: none; } }
+/* ---- "Take the tour" on the home page: starts the guided tour of the cockpit (custom.js) ---- */
+.e-tour { margin: 18px 0 0; }
+.e-wrap a.e-tour-btn { position: relative; display: inline-flex; align-items: center; gap: 12px; text-align: left; padding: 8px 22px 8px 9px; border-radius: 999px; border: 1px solid var(--e-accent);
+  background: var(--e-accent); color: var(--e-on-accent); box-shadow: 0 6px 20px var(--e-shadow); }
+.e-tour-play { flex: none; width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, .24); display: flex; align-items: center; justify-content: center; font-size: 13px; padding-left: 2px; }
+.e-tour-btn b { display: block; font-size: 15.5px; line-height: 1.25; }
+.e-tour-btn small { display: block; font-size: 12.5px; line-height: 1.3; opacity: .92; }
+.e-tour-btn::after { content: ""; position: absolute; inset: -5px; border-radius: 999px; border: 2px solid var(--e-accent); opacity: 0; pointer-events: none; animation: e-tour-ring 2.2s ease-out infinite; }
+@keyframes e-tour-ring { 0% { opacity: .75; transform: scale(.97); } 100% { opacity: 0; transform: scale(1.05); } }
+.e-wrap a.e-tour-btn.seen { background: var(--e-card); color: var(--e-accent-ink); box-shadow: none; padding: 4px 15px 4px 5px; gap: 8px; }
+.e-tour-btn.seen::after, .e-tour-btn.seen small { display: none; }
+.e-tour-btn.seen b { font-size: 13.5px; } .e-tour-btn.seen .e-tour-play { width: 24px; height: 24px; background: var(--e-accent-soft); font-size: 10px; }
+@media (prefers-reduced-motion: reduce) { .e-card { transition: none; } .e-tour-btn::after { animation: none; } }
