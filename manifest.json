@@ -20,7 +20,7 @@
    "bytes": 2022
   },
   "all.html": {
-   "sha256": "a8f442a4f04148e30f7834c3f8182c23fa6a8a8f4bdc39b1f4f30a01692601e9",
+   "sha256": "4b20bed426afaf4b7da4405dfd07af117cee3b64c907aef21e6b8dc85352a9d9",
    "bytes": 1317
   },
   "assets/cockpit.css": {
@@ -28,8 +28,8 @@
    "bytes": 23344
   },
   "assets/cockpit.js": {
-   "sha256": "942315b2b5b2e473f09853f13d086d0baf2ad6498a9a7487b79ba11fe8126104",
-   "bytes": 145429
+   "sha256": "358f608e18361c717de332adcf9d932b2fb864e7661cc9db20209757346ee534",
+   "bytes": 152375
   },
   "assets/custom.css": {
    "sha256": "d39c805e0a5e4f0b92c20f9013bbd702c0e5a9d4528bbeb99b7605e31ea9ad80",
@@ -48,8 +48,8 @@
    "bytes": 13022
   },
   "assets/entrance.js": {
-   "sha256": "436bf4730bdf2fe71da96efc09a0f33d4888b309a177441fea09b5589abb947b",
-   "bytes": 41343
+   "sha256": "88d08cf36f6fbe4a6758f9386604f9bf92709fd7fda1868370fa05da09920551",
+   "bytes": 42964
   },
   "assets/fonts/Geist-OFL.txt": {
    "sha256": "71609cbb5c78b5870d712eab73a31d76622635c6ed034ab5cee3b9ecbda8685f",
@@ -64,43 +64,43 @@
    "bytes": 29400
   },
   "assets/map.js": {
-   "sha256": "d710129aa0715b4e71a1724f36f3b5115e42a0e1813fd3829ae05e89b28e6d44",
-   "bytes": 25848
+   "sha256": "62477057a358b0300c1f7d4bb39740199bdf758aa2dc742a470694818b8af1d8",
+   "bytes": 25880
   },
   "assets/module.css": {
    "sha256": "323aeb0039d3ec00c5ba0ec0caf74de2e11d7ba5afc0aa17d41480fee9a669ca",
    "bytes": 55611
   },
   "assets/module.js": {
-   "sha256": "17e778ca27ce6897fc7f40623d723a021158b67898928418ef2570117868a18e",
-   "bytes": 1374374
+   "sha256": "44207f0cf722eae9e3cc7c4f861075fff1e33f49a56fb4e3daa46cac2f3b799d",
+   "bytes": 1376633
   },
   "assets/story.css": {
    "sha256": "020e5fc8e12d4ed74f9293761fdf8029e7d14443d59a8090bb59f2e7b6936204",
    "bytes": 11343
   },
   "assets/story.js": {
-   "sha256": "d4b144733f8f61e8881492799eaec8e4c422d6946a1854ad4fc5d02444018ccb",
-   "bytes": 153640
+   "sha256": "6deb3b744fe5d1efeeab8026bf328b36362cbc05913f8ada0fd11620a3fceeef",
+   "bytes": 154571
   },
   "assets/suite.css": {
    "sha256": "ff141726bc9f5dbbaa415bab0f9c14f70d18fd99e3d3367bc9649cf79dc57b15",
    "bytes": 22138
   },
   "assets/suite.js": {
-   "sha256": "2000c20307a2e80546dbe3a3266dfd19017feff2e7c534c5bd015ce4f3d3f6ec",
-   "bytes": 79924
+   "sha256": "db33594003d09d6c65dcaa7bd25f58f1af278e1e916ed05b60c1ce6688208f07",
+   "bytes": 80791
   },
   "cockpit.html": {
-   "sha256": "439c186020c910904a54a969b1a9cb7ccee65afdc1db87aa91df5327960462d8",
-   "bytes": 9236
+   "sha256": "11e2476ad120858f3db44e05e1fbfd099d2977db40475c5edfd0d1ace4a4d94e",
+   "bytes": 9292
   },
   "data/msage-data.js": {
-   "sha256": "556fe11e6f837639334d8084e849523465f96304a6b1d3a6fc2e3d26c9f7a0e7",
-   "bytes": 7531391
+   "sha256": "5037dc36db7c493ee3d398a85e5e081e13b5287b4a47518c8712275efc739e59",
+   "bytes": 7497466
   },
   "index.html": {
-   "sha256": "ca97176ee57c5c4aff97c1fe23646582e6db885cd5cdba3655f480e58c4ecbe2",
+   "sha256": "9a9d698c8a58bad6be415eae965cd4bbd6b5f9f36aa733e5ae3e1b6a36e27e5e",
    "bytes": 1302
   },
   "messages.js": {
@@ -108,20 +108,21 @@
    "bytes": 1226
   },
   "module.html": {
-   "sha256": "383f7f151c38d2f09f91906938b7f43844b1cb9ceb5adb924e06edb0876c8dac",
+   "sha256": "b352e307d755aa4e1ba6ae4ba02f092b4848d7491c0fe775158f0d5f2e012992",
    "bytes": 2220
   },
   "story.html": {
-   "sha256": "7db9dbcd61b80f3e7bce37e325fc71b8212b87b5a1733a672d75d6d1d483fda3",
+   "sha256": "942019ae30425e7f08425f5270fb6306b67f57fa58224ac2d9cc093fd050c788",
    "bytes": 2631
   },
   "topic.html": {
-   "sha256": "e2fc6b507882721e868cff2b1f2714523fdfed89fa1fea97f5c5ca11c1bddb4c",
+   "sha256": "f87cddf008c9af104f003ddcc2793131cc54631c403e55fd319239c2395e5db4",
    "bytes": 1303
   }
  },
- "total_bytes": 10848427,
+ "total_bytes": 10827214,
  "post_build_fixes": [
-  "retractions: removed 1 list entry for retracted PMID 42236981 (rule: tools/apply_retractions.py)"
+  "retractions: removed 1 list entry for retracted PMID 42236981 (rule: tools/apply_retractions.py)",
+  "stories: removed 5 stories whose headline is not supported by its own facts: deep:signature:Bacteroides, deep:signature:Escherichia, deep:signature:Prevotella, deep:signature:Proteobacteria, deep:signature:Streptococcus (rule: tools/apply_story_rules.py)"
  ]
 }

@@ -61,7 +61,7 @@ const S = {
     eli20: ["새로 나타나거나 크게 바뀐 패턴마다 자동 후속 분석이 붙습니다. 엇갈리는 관계는 분석 방법·몸 부위·시기·분류 수준별로 나눠 방향이 뒤집히는 지점을 찾고, 새 관계는 언제부터 얼마나 빨리 근거가 쌓였는지, 떠오르는 주제는 무엇과 함께 뜨는지 봅니다.", "Every new or materially changed pattern triggers an automatic follow-up. Conflicts are split by method, body site, period and taxonomic level to find where the direction flips; new relations get an emergence timeline; rising topics get their co-rising entities and leaders."],
     pro: ["investigator.py: 지식 그래프(graph.sqlite)에 대한 결정적 SQL 분석 → 사실 묶음 → 합성 모델 서술(숫자 검증 동일). 분석 종류: conflict_split(소수 방향 비율 기준 집단 쌍에서 lean 부호 반전, |Δlean| ≥ 0.6, 집단당 표 ≥ 3), emergence, co_rising(최근 2년 vs 3–5년 전 동시 언급 lift), signature_detail, method_adoption. 지문당 1회, 실행당 최대 20건.", "investigator.py: deterministic SQL over graph.sqlite → fact pack → synthesis-model narrative under the same number check. Analyses: conflict_split (sign flip of lean between feature groups, |Δlean| ≥ 0.6, ≥ 3 votes per group), emergence, co_rising (co-mention lift, last 2 y vs 3–5 y ago), signature_detail, method_adoption; once per fingerprint, ≤ 20 per run."]}},
   consensus: {t: ["논문들이 한목소리로 말하는 관계", "What many papers agree on"], l: {
-    eli10: ["어떤 병이 있는 사람 몸속에서 특정 세균이 많아지거나 줄어든다고 여러 논문이 똑같이 말한 것들이에요.", "These are germs that many papers say go up or down in people with a certain illness."],
+    eli10: ["어떤 병이 있는 사람 몸속에서 특정 세균이 더 많거나 더 적다고 여러 논문이 똑같이 보고한 것들이에요.", "These are germs that many papers report as higher or lower in people with a certain illness."],
     eli20: ["같은 미생물–질병 쌍에 대해 '증가' 또는 '감소'라고 보고한 문장이 60% 이상 한쪽으로 모인 관계입니다. 많이 모일수록 믿을 만하지만, 함께 관찰된 것이지 원인은 아닙니다.", "Microbe–condition pairs where at least 60% of reporting sentences point the same way. More agreement means more confidence, but it is co-occurrence, not cause."],
     pro: ["ASSOCIATED 간선(질병군 대 대조군, 근거 문장 단위, 논문당 방향별 1표)에서 |점수| ≥ 0.6, 증가+감소 ≥ 5. AI 재판정 + 비교 그룹 대조를 통과한 간선 기준이며 MINERVA 방향 일치 여부를 함께 표시합니다.", "ASSOCIATED edges (disease vs control, sentence-level, one vote per paper per direction) with |score| ≥ 0.6 and ≥ 5 directional votes, after AI re-judgement and group-phrase grounding; MINERVA direction agreement shown."]}},
   debate: {t: ["논문끼리 부딪히는 관계", "Where papers disagree"], l: {
@@ -92,7 +92,7 @@ const S = {
     eli10: ["연구실의 큰 지식 지도(MINERVA)와 우리 결과를 비교했어요. 대부분 같은 말을 하고, 몇 개는 새로운 이야기예요.", "We compared our results with the lab's big knowledge map, MINERVA. Mostly they agree, and a few links are brand new."],
     eli20: ["MINERVA 4개 그래프를 한 번 전체 복사해 와서, 우리 합의 관계가 같은 방향인지, MINERVA에 아직 없는 연결은 무엇인지 봅니다. 평소에는 MINERVA에 접속하지 않습니다.", "MINERVA's four graphs were copied once in full. We check whether our agreed relations point the same way and which links MINERVA does not yet have. We do not connect to MINERVA day to day."],
     pro: ["MINERVA main 그래프의 Microbe→Disease 관계(POSITIVE·STRENGTH_POSITIVE*·NEGATIVE·STRENGTH_NEGATIVE)를 질병 정규식으로 우리 분류에 대응. '없음'은 대응된 질병에 해당 속·종 관계가 없다는 뜻이며 표기 차이일 수 있습니다.", "MINERVA main Microbe→Disease relations (POSITIVE, STRENGTH_POSITIVE*, NEGATIVE, STRENGTH_NEGATIVE) mapped to our classes by regex; 'absent' means no genus/species relation for the mapped condition and may reflect naming differences."]}},
-  findings: {t: ["방금 읽은 발견", "Latest findings"], l: {
+  findings: {t: ["최신 발견", "Latest findings"], l: {
     eli10: ["AI가 방금 읽은 논문에서 가장 중요한 한 문장을 골라 보여 줘요.", "The most important sentence from papers the AI just read."],
     eli20: ["AI가 초록을 읽고 원문 문장과 대조해 통과시킨 최신 결과들입니다. 원문 링크로 직접 확인할 수 있습니다.", "Recent results the AI extracted from abstracts and checked against the source sentence. Follow the link to verify."],
     pro: ["초록 기반 판독(abstract-grounded-7), 인용 구간 대조 통과. 요약 속 숫자는 인용된 구간에 있어야 합니다. 전문(full text) 미확인.", "Abstract-only reading (abstract-grounded-7) with quote-span grounding; any number in a summary must appear in the cited span. Full text not checked."]}},
@@ -119,6 +119,9 @@ const TOPIC_EN = {immune: "Immunity & inflammation", metabolism: "Microbial meta
   ibd: "IBD", liver: "Liver disease", crc: "Colorectal cancer", mood: "Depression & anxiety", allergy: "Asthma & allergy", periodontal: "Periodontal & caries",
   alzheimer: "Alzheimer's & cognition", skin_disease: "Skin disease", kidney: "Kidney disease", parkinson: "Parkinson's", urogenital: "Urogenital disease", autism: "Autism"};
 const STATIC = window.MSAGE_STATIC || null;            // set only in the packaged, server-free website
+const SNAPSHOT = !!(STATIC && STATIC.public);          // the public website: a dated snapshot, nothing on it is live
+if (SNAPSHOT) { T.ko.cockpit_link = "조종석에서 보기 ↗"; T.en.cockpit_link = "See it in the cockpit ↗";
+  S.findings.l.eli10 = ["AI가 읽은 논문에서 가장 중요한 한 문장을 골라 보여 줘요.", "The most important sentence from papers the AI read.", "La frase più importante degli articoli che l'IA ha letto.", "La phrase la plus importante des articles que l'IA a lus."]; }
 const ROUTE = window.MSAGE_ROUTES || {cockpit: "/cockpit", story: "/story", module: "/cockpit/module"};   // page addresses
 const ORDER = ["vitals", "news", "deep", "consensus", "debate", "signature", "trends", "concepts", "map", "gaps", "minerva", "findings", "radar", "people", "world", "engine"].filter(id => !(STATIC && STATIC.public && (id === "vitals" || id === "engine")));
 const pick = a => K(a[0], a[1], a[2], a[3]);                   // [ko, en], [ko, en, it] or [ko, en, it, fr]
@@ -455,7 +458,8 @@ function hero() {
   // two clear ways on: the live cockpit and the Insight Lab
   const c1 = $("cta-cockpit"), c2 = $("cta-lab");
   c1.href = ROUTE.cockpit; c1.textContent = pick(["조종석 열기 →", "Open the cockpit →", "Apri il cruscotto →", "Ouvrir le tableau de bord →"]);
-  c1.title = pick(["실시간 계기판: 지금 무엇이 읽히고 무엇이 떠오르는지", "Live instruments: what is being read and what is rising", "Strumenti in tempo reale: cosa si sta leggendo e cosa è in crescita", "Instruments en direct : ce qui est lu et ce qui monte"]);
+  c1.title = pick(SNAPSHOT ? ["계기판: 무엇을 읽었고 무엇이 떠오르는지", "Instruments: what has been read and what is rising", "Strumenti: cosa è stato letto e cosa è in crescita", "Instruments : ce qui a été lu et ce qui monte"]
+    : ["실시간 계기판: 지금 무엇이 읽히고 무엇이 떠오르는지", "Live instruments: what is being read and what is rising", "Strumenti in tempo reale: cosa si sta leggendo e cosa è in crescita", "Instruments en direct : ce qui est lu et ce qui monte"]);
   c2.href = ROUTE.module + "?m=insights"; c2.textContent = pick(["인사이트 랩 둘러보기 →", "Explore the Insight Lab →", "Esplora il laboratorio di analisi →", "Explorer le laboratoire d'analyse →"]);
   c2.title = pick(["지식 그래프 분석: 발견, 합의·논쟁, 추세, 공백", "Knowledge-graph analysis: discoveries, consensus and debate, trends, gaps", "Analisi del grafo della conoscenza: scoperte, consenso e dibattito, tendenze, lacune", "Analyse du graphe de connaissances : découvertes, consensus et débats, tendances, lacunes"]);
   const b = (ins || {}).build || {}, k = (ins || {}).counts || {}, bud = (live || {}).budget || {};
@@ -491,7 +495,7 @@ function briefText() {
   const r = (ins.trends.Disease || {}).rising || [], m = (ins.trends.Method || {}).rising || [], c = (ins.consensus || [])[0], n = (ins.next || [])[0];
   const P = (ins.build || {}).papers_read;
   if (lang === "ko") {
-    if (level === "eli10") return `AI가 마이크로바이옴 논문 <b>${fmt(P)}편</b>을 읽었어요. 요즘은 <em>${esc(r[0] ? r[0].name : "")}</em> 연구가 빨리 늘고 있고, ${c ? `<b>${esc(c.taxon)}</b>라는 세균은 <b>${esc(c.disease_label)}</b>에서 자주 ${c.score > 0 ? "많아진대요" : "줄어든대요"}.` : ""} ${n ? `다음엔 <u>${esc(n.label)}</u>을 더 연구하면 좋겠어요.` : ""}`;
+    if (level === "eli10") return `AI가 마이크로바이옴 논문 <b>${fmt(P)}편</b>을 읽었어요. 요즘은 <em>${esc(r[0] ? r[0].name : "")}</em> 연구가 빨리 늘고 있고, ${c ? `<b>${esc(c.disease_label)}</b> 환자에게서는 <b>${esc(c.taxon)}</b>라는 세균이 ${c.score > 0 ? "더 많다고" : "더 적다고"} 보고한 논문이 많아요.` : ""} ${n ? `다음엔 <u>${esc(n.label)}</u>을 더 연구하면 좋겠어요.` : ""}`;
     if (level === "pro") return `초록 ${fmt(P)}편 기계 판독. 최대 성장: 질병 <em>${esc(r[0] ? r[0].name : "")} ×${r[0] ? r[0].growth.toFixed(1) : ""}</em>, 방법 <em>${esc(m[0] ? m[0].name : "")} ×${m[0] ? m[0].growth.toFixed(1) : ""}</em>. 최다 합의: <b>${c ? esc(c.taxon) + " " + (c.score > 0 ? "↑" : "↓") + " " + esc(c.disease_label) : ""}</b> (${c ? c.inc + "/" + c.dec : ""}). MINERVA 방향 일치 ${ins.minerva_agreement ? ins.minerva_agreement.agree + "/" + ins.minerva_agreement.compared : "—"}. 우선 연구: <u>${esc(n ? n.label : "")}</u>.`;
     return `AI가 지금까지 논문 <b>${fmt(P)}편</b>을 읽었습니다. 가장 빠르게 관심이 늘어난 질병은 <em>${esc(r[0] ? r[0].name : "")} ×${r[0] ? r[0].growth.toFixed(1) : ""}</em>, 연구 방법은 <em>${esc(m[0] ? m[0].name : "")} ×${m[0] ? m[0].growth.toFixed(1) : ""}</em>입니다. 가장 일관된 관계는 <b>${c ? esc(c.taxon) + " " + (c.score > 0 ? "▲" : "▼") + " " + esc(c.disease_label) : ""}</b>이고, 다음 연구가 가장 필요한 곳은 <u>${esc(n ? n.label : "")}</u>입니다.`;
   }
@@ -621,6 +625,7 @@ function IT_WORDS() { return {
   "One-page story": "Storia in una pagina",
   "Insight lab": "Laboratorio di analisi",
   "Live in the cockpit ↗": "In tempo reale nel cruscotto ↗",
+  "See it in the cockpit ↗": "Vedi nel cruscotto ↗",
   "M-SAGE · human microbiome research knowledge engine": "M-SAGE · motore di conoscenza sulla ricerca sul microbioma umano",
   "Microbiome research read by AI, on one scroll": "La ricerca sul microbioma letta dall'IA, in un unico rotolo",
   "Keep scrolling — everything appears in order ↓": "Continua a scorrere: tutto compare in ordine ↓",
@@ -681,7 +686,7 @@ function IT_WORDS() { return {
   "Every new or materially changed pattern triggers an automatic follow-up. Conflicts are split by method, body site, period and taxonomic level to find where the direction flips; new relations get an emergence timeline; rising topics get their co-rising entities and leaders.": "Ogni schema nuovo o cambiato in modo sostanziale avvia un approfondimento automatico. I contrasti vengono suddivisi per metodo, sede corporea, periodo e livello tassonomico per trovare dove la direzione si inverte; le nuove relazioni ricevono una cronologia di emergenza; i temi in crescita, le entità che crescono con loro e chi li guida.",
   "investigator.py: deterministic SQL over graph.sqlite → fact pack → synthesis-model narrative under the same number check. Analyses: conflict_split (sign flip of lean between feature groups, |Δlean| ≥ 0.6, ≥ 3 votes per group), emergence, co_rising (co-mention lift, last 2 y vs 3–5 y ago), signature_detail, method_adoption; once per fingerprint, ≤ 20 per run.": "investigator.py: SQL deterministico su graph.sqlite → pacchetto di fatti → narrazione del modello di sintesi con lo stesso controllo dei numeri. Analisi: conflict_split (inversione di segno della tendenza tra gruppi di caratteristiche, |Δlean| ≥ 0.6, ≥ 3 voti per gruppo), emergence, co_rising (lift delle co-menzioni, ultimi 2 anni vs 3–5 anni fa), signature_detail, method_adoption; una volta per impronta, ≤ 20 per esecuzione.",
   "What many papers agree on": "Su cosa concordano molti articoli",
-  "These are germs that many papers say go up or down in people with a certain illness.": "Sono batteri che, secondo molti articoli, aumentano o diminuiscono nelle persone con una certa malattia.",
+  "These are germs that many papers report as higher or lower in people with a certain illness.": "Sono batteri che, secondo molti articoli, sono più o meno abbondanti nelle persone con una certa malattia.",
   "Microbe–condition pairs where at least 60% of reporting sentences point the same way. More agreement means more confidence, but it is co-occurrence, not cause.": "Coppie microbo–patologia in cui almeno il 60% delle frasi riportate va nella stessa direzione. Più accordo vuol dire più fiducia, ma è co-occorrenza, non causa.",
   "ASSOCIATED edges (disease vs control, sentence-level, one vote per paper per direction) with |score| ≥ 0.6 and ≥ 5 directional votes, after AI re-judgement and group-phrase grounding; MINERVA direction agreement shown.": "Archi ASSOCIATED (malattia vs controllo, a livello di frase, un voto per articolo per direzione) con |punteggio| ≥ 0.6 e ≥ 5 voti direzionali, dopo la rivalutazione dell'IA e l'ancoraggio delle frasi di gruppo; indicata la concordanza di direzione con MINERVA.",
   "Where papers disagree": "Dove gli articoli non sono d'accordo",
@@ -939,6 +944,7 @@ function FR_WORDS() { return {
   "One-page story": "Récit en une page",
   "Insight lab": "Laboratoire d'analyse",
   "Live in the cockpit ↗": "En direct dans le tableau de bord ↗",
+  "See it in the cockpit ↗": "Voir dans le tableau de bord ↗",
   "M-SAGE · human microbiome research knowledge engine": "M-SAGE · moteur de connaissances sur la recherche sur le microbiome humain",
   "Microbiome research read by AI, on one scroll": "La recherche sur le microbiome lue par l'IA, sur un seul défilement",
   "Keep scrolling — everything appears in order ↓": "Continuez à faire défiler — tout apparaît dans l'ordre ↓",
@@ -999,7 +1005,7 @@ function FR_WORDS() { return {
   "Every new or materially changed pattern triggers an automatic follow-up. Conflicts are split by method, body site, period and taxonomic level to find where the direction flips; new relations get an emergence timeline; rising topics get their co-rising entities and leaders.": "Chaque motif nouveau ou sensiblement modifié déclenche un approfondissement automatique. Les conflits sont décomposés par méthode, site corporel, période et niveau taxonomique pour trouver où le sens s'inverse ; les nouvelles relations reçoivent une chronologie d'apparition ; les thèmes en hausse reçoivent leurs entités co-montantes et leurs chefs de file.",
   "investigator.py: deterministic SQL over graph.sqlite → fact pack → synthesis-model narrative under the same number check. Analyses: conflict_split (sign flip of lean between feature groups, |Δlean| ≥ 0.6, ≥ 3 votes per group), emergence, co_rising (co-mention lift, last 2 y vs 3–5 y ago), signature_detail, method_adoption; once per fingerprint, ≤ 20 per run.": "investigator.py : SQL déterministe sur graph.sqlite → paquet de faits → récit du modèle de synthèse sous le même contrôle des nombres. Analyses : conflict_split (inversion de signe de la tendance entre groupes de caractéristiques, |Δtendance| ≥ 0,6, ≥ 3 votes par groupe), emergence, co_rising (lift de co-mention, 2 dernières années vs il y a 3–5 ans), signature_detail, method_adoption ; une fois par empreinte, ≤ 20 par exécution.",
   "What many papers agree on": "Ce sur quoi beaucoup d'articles s'accordent",
-  "These are germs that many papers say go up or down in people with a certain illness.": "Ce sont des microbes dont beaucoup d'articles disent qu'ils augmentent ou diminuent chez les personnes atteintes d'une certaine maladie.",
+  "These are germs that many papers report as higher or lower in people with a certain illness.": "Ce sont des microbes que beaucoup d'articles rapportent plus ou moins abondants chez les personnes atteintes d'une certaine maladie.",
   "Microbe–condition pairs where at least 60% of reporting sentences point the same way. More agreement means more confidence, but it is co-occurrence, not cause.": "Paires microbe–pathologie où au moins 60 % des phrases rapportées vont dans le même sens. Plus d'accord veut dire plus de confiance, mais il s'agit de co-occurrence, pas de cause.",
   "ASSOCIATED edges (disease vs control, sentence-level, one vote per paper per direction) with |score| ≥ 0.6 and ≥ 5 directional votes, after AI re-judgement and group-phrase grounding; MINERVA direction agreement shown.": "Arêtes ASSOCIATED (maladie vs témoins, au niveau de la phrase, un vote par article et par sens) avec |score| ≥ 0,6 et ≥ 5 votes directionnels, après nouveau jugement par l'IA et ancrage des expressions de groupe ; concordance de direction avec MINERVA affichée.",
   "Where papers disagree": "Là où les articles divergent",

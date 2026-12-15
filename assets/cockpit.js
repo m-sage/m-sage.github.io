@@ -5,6 +5,7 @@ const C = {teal: "#2dd4bf", coral: "#fb7185", amber: "#fbbf24", violet: "#a78bfa
 const PAL = [C.sky, C.coral, C.teal, C.amber, C.violet, C.lime, "#f472b6", "#60a5fa", "#fb923c", "#94a3b8"];
 /* language (ko/en/it/fr) and reading level (eli10/eli20/pro): shared with /story through localStorage */
 const STATIC = window.MSAGE_STATIC || null;            // set only in the packaged, server-free website
+const SNAPSHOT = !!(STATIC && STATIC.public);          // the public website: a dated snapshot. Nothing on it is live: no per-hour gauges, no queue, no "now"
 const ROUTE = window.MSAGE_ROUTES || {cockpit: "/cockpit", story: "/story", module: "/cockpit/module"};   // page addresses
 const store = {get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }};
 const qs = new URLSearchParams(location.search);
@@ -59,10 +60,14 @@ const LEVEL_NOTE = {
   pro: ["PRO · 연구자용: 정확한 정의, 기준값, 계산 방법과 한계를 그대로 보여 줍니다.", "PRO · for researchers: exact definitions, thresholds, computations and caveats."]};
 const P = {
   "kg-cons": {t: ["논문들이 합의한 관계", "Relations papers agree on"],
-    s: {eli10: ["어떤 병일 때 어떤 세균이 많아지거나 줄어드는지", "Which germs go up or down in which illness"],
+    s: {eli10: ["어떤 병이 있는 사람에게서 어떤 세균이 더 많게 또는 더 적게 보고되는지", "Which germs are reported higher or lower in people with which illness",
+                "Quali batteri risultano più o meno abbondanti nelle persone con una certa malattia", "Quels microbes sont rapportés plus ou moins abondants chez les personnes atteintes de telle maladie"],
         eli20: ["여러 논문이 같은 방향으로 보고한 미생물–질병 관계", "Microbe–condition links reported in the same direction by many papers"],
         pro: ["방향 표 다수결: 증가/감소/무차이 근거 문장 수 (AI 재판정 포함)", "Direction vote: increase/decrease/no-difference sentences (AI re-judged)"]},
-    q: {eli10: ["'많아짐'은 그 병에서 세균이 많아졌다는 뜻, '줄어듦'은 줄었다는 뜻이에요. 막대가 길수록 그렇게 말한 논문 문장이 많아요.", "'Goes up' means the germ is higher in that illness, 'goes down' means lower. A longer bar means more papers said so."],
+    q: {eli10: ["'더 많음'은 그 병이 있는 사람에게서 세균이 더 많다고 논문이 보고했다는 뜻, '더 적음'은 더 적다고 보고했다는 뜻이에요. 막대가 길수록 그렇게 말한 논문 문장이 많아요. 세균이 병을 일으킨다는 뜻은 아니에요.",
+                "'Higher' means papers report more of the germ in people with that illness, 'lower' means less. A longer bar means more sentences in papers said so. It does not mean the germ causes the illness.",
+                "\"Di più\" vuol dire che gli articoli riportano più batteri di quel tipo nelle persone con quella malattia, \"di meno\" che ne riportano meno. Più la barra è lunga, più frasi degli articoli lo dicono. Non vuol dire che il batterio causi la malattia.",
+                "« Plus » veut dire que les articles rapportent davantage de ce microbe chez les personnes atteintes de cette maladie, « moins » qu'ils en rapportent moins. Plus la barre est longue, plus il y a de phrases d'articles qui le disent. Cela ne veut pas dire que le microbe cause la maladie."],
         eli20: ["빨강 ▲ = 그 질병에서 이 미생물이 많아졌다는 보고가 우세, 파랑 ▼ = 줄었다는 보고가 우세. 숫자는 근거 문장 수. 인과가 아니라 '함께 관찰됨'입니다.", "Red ▲ = most reports say this microbe is higher in the condition, blue ▼ = lower. Counts are evidence sentences. Co-observation, not causation."],
         pro: ["점수 = (증가−감소)/(증가+감소+무차이), 표 ≥ 4, 문 수준 제외. 근거 문장은 Qwen 판정 + 결정적 grounded_direction 검사 통과분. 숫자 = 증가/감소/무차이. 초록 수준, 전문가 미검증.", "Score = (inc−dec)/(inc+dec+null), ≥ 4 votes, phylum excluded. Sentences pass the Qwen judge plus the deterministic grounded_direction check. Numbers = inc/dec/null. Abstract-level, not expert-validated."]}},
   "kg-rise": {t: ["떠오르는 주제", "Rising topics"],
@@ -83,7 +88,7 @@ const P = {
     s: {eli10: ["오른쪽에 있을수록 요즘 인기가 많아지는 주제", "The further right, the more popular lately"],
         eli20: ["오른쪽일수록 최근 관심이 늘어난 주제 · 원 크기 = 논문 수", "Further right = rising recent interest · circle size = papers"],
         pro: ["x = 최근 3개월 비율 변화(%), y = 최근 3개월 논문 수(로그), 크기 ∝ √전체 논문, 논문 ≥ 200", "x = 3-month share change (%), y = 3-month papers (log), size ∝ √total papers, ≥ 200 papers"]},
-    q: {eli10: ["반짝이는 초록 원이 지금 가장 빨리 뜨는 주제예요. 눌러 보면 관련 발견이 나와요.", "The blinking green circles are the fastest-rising topics. Click one to see related findings."],
+    q: {eli10: ["반짝이는 초록 원이 가장 빨리 뜨는 주제예요. 눌러 보면 관련 발견이 나와요.", "The blinking green circles are the fastest-rising topics. Click one to see related findings."],
         eli20: ["가로축은 최근 3개월 동안 논문에서 차지하는 비율이 얼마나 변했는지, 세로축은 최근 논문 수입니다. 깜빡이는 초록 원이 가장 빠르게 뜨는 주제. 원을 누르면 그 주제의 최신 발견이 오른쪽에 나옵니다.", "x: how much a topic's share of papers changed in the last 3 months; y: recent paper count. Blinking green = fastest rising. Click a circle for its latest findings."],
         pro: ["주제 분류는 제목·초록 정규식(멀티 라벨). 3개월 창은 수집 지연에 민감합니다.", "Topics come from title/abstract regex (multi-label). The 3-month window is sensitive to collection lag."]}},
   feed: {t: ["방금 들어온 발견", "Just-read findings"],
@@ -140,6 +145,21 @@ const G = {
   read: {t: ["AI가 읽은 논문 / 시간", "Papers read by AI / hour"], q: {eli10: ["AI가 한 시간에 읽은 논문 수예요.", "Papers the AI read in the last hour."], eli20: ["AI가 지난 1시간 동안 처음으로 읽고 원문 문장과 대조해 통과시킨 고유 논문 수 (다시 읽은 논문 제외)", "Unique papers first read and checked against the source in the last hour (re-reads excluded)"], pro: ["지난 1시간에 첫 accepted 판독이 생긴 고유 publication_id 수", "Unique publication_ids whose first accepted reading finished in the last hour"]}},
   collect: {t: ["논문 수집 / 시간", "Collection / hour"], q: {eli10: ["한 시간에 새로 가져온 논문 묶음 수예요.", "Batches of papers fetched in the last hour."], eli20: ["지난 1시간 동안 Europe PMC에서 받아 온 결과 쪽 수", "Result pages fetched from Europe PMC in the last hour"], pro: ["완료된 수집 이벤트의 historical_pages 합 (1시간 창)", "Sum of historical_pages across completed collection events (1 h window)"]}},
   cost: {t: ["AI 비용", "AI cost"], q: {eli10: ["AI를 쓰는 데 든 돈이에요. 정해진 한도를 넘지 않아요.", "Money spent on AI. It never goes over the limit."], eli20: ["AI(Bedrock) 사용 비용. 사용자가 승인한 한도 안에서만 씁니다", "AI (Bedrock) spend, always within the limit you approved"], pro: ["Bedrock 원장 영수증 합계(가격표 스냅샷 기준), 일·누적·주기 한도 강제", "Sum of Bedrock ledger receipts at the pricing snapshot; daily, cumulative and per-cycle caps enforced"]}}};
+if (SNAPSHOT) {   // the public snapshot: totals of this release instead of per-hour figures, and no "just / now"
+  G.read = {t: ["AI가 읽은 논문", "Papers read by AI", "Articoli letti dall'IA", "Articles lus par l'IA"],
+    q: {eli10: ["이 스냅샷까지 AI가 읽은 논문 수예요.", "How many papers the AI had read when this snapshot was made.", "Quanti articoli aveva letto l'IA quando è stata fatta questa istantanea.", "Combien d'articles l'IA avait lus quand cet instantané a été fait."],
+        eli20: ["이 스냅샷의 지식 그래프에 들어간, AI가 읽고 원문 문장과 대조한 논문 수", "Papers the AI read and checked against the source text, as counted in this snapshot's knowledge graph", "Articoli che l'IA ha letto e verificato sul testo originale, contati nel grafo di conoscenza di questa istantanea", "Articles que l'IA a lus et vérifiés par rapport au texte source, comptés dans le graphe de connaissances de cet instantané"],
+        pro: ["insights.build.papers_read: 이 버전의 지식 그래프 빌드에 포함된 논문 수", "insights.build.papers_read: papers in the knowledge-graph build of this release", "insights.build.papers_read: articoli nella build del grafo di conoscenza di questa versione", "insights.build.papers_read : articles dans la construction du graphe de connaissances de cette version"]}};
+  P.feed.t = ["읽은 논문에서 찾은 발견", "Findings from the papers read", "Scoperte dagli articoli letti", "Résultats tirés des articles lus"];
+  P.feed.s.eli10 = ["AI가 읽은 논문에서 찾은 한 줄", "One line from a paper the AI read", "Una frase da un articolo che l'IA ha letto", "Une phrase tirée d'un article que l'IA a lu"];
+  P.feed.q.eli20 = ["읽은 논문의 핵심 결과를 한 문장으로 보여 줍니다. 7초마다 바뀌고, '원문'을 누르면 논문으로 갑니다.", "Shows a paper's key result in one sentence. Rotates every 7 s; 'source' opens the paper.",
+    "Mostra in una frase il risultato chiave di un articolo. Ruota ogni 7 s; \"fonte\" apre l'articolo.", "Montre le résultat clé d'un article en une phrase. Défile toutes les 7 s ; « source » ouvre l'article."];
+  P.backfill.s.eli10 = ["옛날 논문도 한 달씩 차곡차곡 모았어요", "Old papers are collected one month at a time", "Anche gli articoli vecchi vengono raccolti un mese alla volta", "Les anciens articles sont ramassés un mois à la fois"];
+  P.backfill.q.eli10 = ["초록 칸은 다 모은 달, 노란 칸은 이 스냅샷을 만들 때 모으던 달이에요.", "Green = finished months, yellow = the month being collected when this snapshot was made.",
+    "Verde = mesi completati, giallo = il mese in raccolta quando è stata fatta questa istantanea.", "Vert = mois terminés, jaune = le mois en cours de collecte quand cet instantané a été fait."];
+  P.backfill.q.eli20 = ["달마다 논문을 정해진 수만큼 모읍니다. 초록 칸 = 다 모은 달, 노란 칸 = 이 스냅샷 시점에 모으던 달.", "A fixed number of papers is collected per month. Green = done, yellow = in progress at the snapshot date.",
+    "Ogni mese si raccoglie un numero fisso di articoli. Verde = completato, giallo = in corso alla data dell'istantanea.", "Un nombre fixe d'articles est collecté par mois. Vert = terminé, jaune = en cours à la date de l'instantané."];
+}
 const UI = {
   views: [["조종석", "Cockpit"], ["한 페이지 이야기", "One-page story"], ["인사이트 랩", "Insight lab"]],
   dock: [["한 페이지로 전체 보기 (Story)", "See it all on one page (Story)"], ["인사이트 랩 (지식 그래프)", "Insight lab (knowledge graph)"], ["연구자 랭킹", "Researcher ranking"],
@@ -164,8 +184,10 @@ function renderPersonas() {
     {
       ico: "🔬", col: "#2dd4bf", k: K("연구자 트랙", "Academic Researcher", "Ricercatore accademico", "Chercheur académique"),
       h: K("합의 · 논쟁 · 도구 · 프리프린트", "Consensus, Debate, Tools & Preprints"),
-      p: K("32.9만 편 문헌 합의, 모순 원인 규명, QIIME2 등 도구 채택 추이와 최신 프리프린트까지 한눈에.",
-           "Literature consensus, resolved contradictions, tool adoption trends & latest 30-day preprints."),
+      p: K("문헌 합의, 모순 원인 살펴보기, QIIME2 등 도구 채택 추이와 최근 30일 프리프린트까지 한눈에.",
+           "Literature consensus, contradictions examined, tool adoption trends & preprints from the last 30 days.",
+           "Consenso della letteratura, contraddizioni esaminate, tendenze di adozione degli strumenti e preprint degli ultimi 30 giorni.",
+           "Consensus de la littérature, contradictions examinées, tendances d'adoption des outils et prépublications des 30 derniers jours."),
       links: [
         {t: K("지식 그래프 →", "Insight Lab →"), href: labHref("insights#g=highlights&t=disc"), pri: true},
         {t: K(`도구·DB (${toolCnt || 40})`, `Tools & DBs (${toolCnt || 40})`), href: labHref("insights#g=trends&t=methods")},
@@ -178,7 +200,8 @@ function renderPersonas() {
       p: K("모집 중 임상, Rebyota·VOWST·510(k) 규제, 대사체·약물 타겟(PubChem·OpenTargets) 및 적응증 리포트.",
            "Recruiting trial finder, openFDA BLA/510(k), metabolite-drug targets & deep-dive evidence briefs."),
       links: [
-        {t: K(`모집 임상 (${recCnt || 250}) →`, `Recruiting Trials (${recCnt || 250}) →`), href: labHref("insights#g=clinic&t=clinic"), pri: true},
+        {t: recCnt ? K(`모집 임상 ${fmt(recCnt)}건 수록 →`, `Recruiting trials: ${fmt(recCnt)} listed →`, `Studi in arruolamento: ${fmt(recCnt)} elencati →`, `Essais qui recrutent : ${fmt(recCnt)} répertoriés →`)
+                    : K("모집 임상 →", "Recruiting trials →", "Studi in arruolamento →", "Essais qui recrutent →"), href: labHref("insights#g=clinic&t=clinic"), pri: true},
         {t: K(`대사체·약물 (${molCnt || 60})`, `Metabolites & Drugs (${molCnt || 60})`), href: labHref("insights#g=evidence&t=mol")},
         {t: K("산업 브리프 3종", "3 Deep-Dive Briefs"), href: labHref("insights#g=clinic&t=clinic")}
       ]
@@ -217,14 +240,15 @@ function renderPersonas() {
 
 function applyText() {
   document.documentElement.lang = lang;
-  document.title = FULL_NAME + " · " + K("조종석 · 마이크로바이옴 연구 실시간", "Cockpit · live microbiome research", "Cruscotto · ricerca sul microbioma in tempo reale", "Tableau de bord · la recherche sur le microbiome en direct");
+  document.title = FULL_NAME + " · " + (SNAPSHOT ? K("조종석 · 마이크로바이옴 연구 스냅샷", "Cockpit · microbiome research snapshot", "Cruscotto · istantanea della ricerca sul microbioma", "Tableau de bord · instantané de la recherche sur le microbiome")
+    : K("조종석 · 마이크로바이옴 연구 실시간", "Cockpit · live microbiome research", "Cruscotto · ricerca sul microbioma in tempo reale", "Tableau de bord · la recherche sur le microbiome en direct"));
   renderPersonas();
   Object.entries(P).forEach(([cls, d]) => { const ph = document.querySelector("." + cls + " .ph"); if (!ph) return;
     ph.querySelector("b").textContent = K(...d.t); ph.querySelector("span").textContent = V(d.s); ph.querySelector(".q").dataset.tip = V(d.q);
     ph.querySelectorAll(".pl a").forEach(a => { const x = XLINK[a.dataset.to]; a.textContent = K(...x.t); a.title = K(...x.tip); a.setAttribute("aria-label", K(...d.t) + " — " + K(...x.tip)); }); });
   if ($("explore-h")) { $("explore-h").textContent = K("인사이트 랩 둘러보기", "Explore the Insight Lab", "Esplora il laboratorio di analisi", "Explorer le laboratoire d'analyse");
     $("explore-sub").textContent = V({eli10: ["컴퓨터가 논문을 겹쳐 보고 찾은 것들 · 누르면 자세히 볼 수 있어요", "Things the computer found by stacking papers · tap one to see more", "Cose che il computer ha trovato sovrapponendo gli articoli · tocca per saperne di più", "Ce que l'ordinateur a trouvé en superposant les articles · touche pour en savoir plus"],
-      eli20: ["지식 그래프에서 지금 눈에 띄는 것 · 타일을 누르면 해당 탭이 열립니다", "Highlights from the knowledge graph · each tile opens its tab", "In evidenza dal grafo di conoscenza · ogni riquadro apre la sua scheda", "À la une du graphe de connaissances · chaque tuile ouvre son onglet"],
+      eli20: ["지식 그래프에서 눈에 띄는 것 · 타일을 누르면 해당 탭이 열립니다", "Highlights from the knowledge graph · each tile opens its tab", "In evidenza dal grafo di conoscenza · ogni riquadro apre la sua scheda", "À la une du graphe de connaissances · chaque tuile ouvre son onglet"],
       pro: ["지식 그래프 분석 요약 · 타일 = 인사이트 랩 탭 딥링크", "Knowledge-graph analyses at a glance · tile = deep link to the Insight Lab tab", "Le analisi del grafo in breve · riquadro = link diretto alla scheda del laboratorio", "Les analyses du graphe en bref · tuile = lien direct vers l'onglet du laboratoire"]});
     $("explore-all").textContent = K("인사이트 랩 열기 →", "Open the Insight Lab →", "Apri il laboratorio →", "Ouvrir le laboratoire →"); $("explore-all").href = ROUTE.module + "?m=insights"; }
   Object.entries(G).forEach(([id, d]) => { const v = $("v-" + id); if (!v) return; const gl = v.parentNode;
@@ -316,17 +340,24 @@ function renderLive(v) {
   if (STATIC) $("fresh").textContent = K("스냅샷 ", "snapshot ") + STATIC.as_of + " · " + K("버전 ", "release ") + STATIC.release; else
   $("fresh").textContent = (sup.state === "running" && slow >= 2 ? K("논문 공급처(Europe PMC) 응답 지연 · 자동 재시도 중", "Europe PMC slow · retrying automatically") : sup.state === "running" ? K("모든 작업 진행 중", "All jobs running") : sup.state === "fresh_regression_required" ? K("새 코드 검증 중 · 곧 재개", "Checking new code · resuming soon") : (sup.state || "")) + K(" · 30초마다 갱신", " · updates every 30 s");
   const r = v.readings || {};
-  tween("v-papers", v.papers); gauge("g-papers", v.papers || 0, nice(Math.max(v.papers || 0, 50000)), C.sky);
-  $("s-papers").textContent = snap ? K(`분석 그림 기준 ${fmt(snap.papers)}편`, `${fmt(snap.papers)} in the charts`, `${fmt(snap.papers)} nei grafici`, `${fmt(snap.papers)} dans les graphiques`) : "";
-  tween("v-read", r.validated_last_hour); gauge("g-read", r.validated_last_hour || 0, 6000, C.teal);
-  $("s-read").textContent = K("고유 논문 누적 ", "unique total ") + fmt(r.unique_read) + K(" · 대기 ", " · queued ") + fmt(r.unique_waiting);
-  tween("v-collect", v.collection.pages_last_hour); gauge("g-collect", v.collection.pages_last_hour || 0, 150, C.violet);
+  // public snapshot: the figures of this release, the same fields as the first screen (entrance.js facts): MSAGE_DATA.papers and MSAGE_INSIGHTS.build.papers_read
+  const nPapers = (SNAPSHOT && (window.MSAGE_DATA || {}).papers) || v.papers, nRead = (SNAPSHOT && ((window.MSAGE_INSIGHTS || {}).build || {}).papers_read) || r.unique_read;
+  tween("v-papers", nPapers); gauge("g-papers", nPapers || 0, nice(Math.max(nPapers || 0, 50000)), C.sky);
+  $("s-papers").textContent = SNAPSHOT ? "" : snap ? K(`분석 그림 기준 ${fmt(snap.papers)}편`, `${fmt(snap.papers)} in the charts`, `${fmt(snap.papers)} nei grafici`, `${fmt(snap.papers)} dans les graphiques`) : "";
+  if (SNAPSHOT) {   // a total, not a rate; no queue figure; the collection-per-hour gauge is hidden (staticMode)
+    tween("v-read", nRead); gauge("g-read", nRead || 0, nice(Math.max(nPapers || 0, 50000)), C.teal);
+    $("s-read").textContent = nPapers ? K(`모은 논문 ${fmt(nPapers)}편 중`, `of ${fmt(nPapers)} collected`, `su ${fmt(nPapers)} raccolti`, `sur ${fmt(nPapers)} collectés`) : "";
+  } else {
+    tween("v-read", r.validated_last_hour); gauge("g-read", r.validated_last_hour || 0, 6000, C.teal);
+    $("s-read").textContent = K("고유 논문 누적 ", "unique total ") + fmt(r.unique_read) + K(" · 대기 ", " · queued ") + fmt(r.unique_waiting);
+    tween("v-collect", v.collection.pages_last_hour); gauge("g-collect", v.collection.pages_last_hour || 0, 150, C.violet);
+  }
   if (b.cumulative_used_usd != null) {
     tween("v-cost", b.cumulative_used_usd, 2); gauge("g-cost", b.cumulative_used_usd, b.cumulative_limit_usd || 50, C.amber);
     $("l-cost").firstChild.textContent = K("AI 비용 (누적 / $", "AI cost (total / $") + b.cumulative_limit_usd + ")";
     $("s-cost").textContent = K("오늘 $", "today $") + b.daily_used_usd.toFixed(2) + " / $" + b.daily_limit_usd;
   }
-  if (v.backfill && v.backfill.page_size) $("s-collect").textContent = K(`1쪽 = 논문 ${v.backfill.page_size}편`, `1 page = ${v.backfill.page_size} papers`, `1 pagina = ${v.backfill.page_size} articoli`, `1 page = ${v.backfill.page_size} articles`);
+  if (!SNAPSHOT && v.backfill && v.backfill.page_size) $("s-collect").textContent = K(`1쪽 = 논문 ${v.backfill.page_size}편`, `1 page = ${v.backfill.page_size} papers`, `1 pagina = ${v.backfill.page_size} articoli`, `1 page = ${v.backfill.page_size} articles`);
   brief();
   renderBackfill(v.backfill);
   renderLog(v);
@@ -339,7 +370,7 @@ function renderBackfill(bf) {
   $("mgrid").innerHTML = years.map(y => `<span>${y}</span>` + Array.from({length: 12}, (_, i) => {
     const k = y + "-" + String(i + 1).padStart(2, "0");
     const cls = m[k] === true ? "done" : k === working ? "work" : "";
-    return `<i class="${cls}" data-tip="${k} ${m[k] === true ? K("완료", "done") : k === working ? K("수집 중", "collecting") : m[k] === false ? K("대기", "waiting") : K("범위 밖", "out of range")}"></i>`; }).join("")).join("");
+    return `<i class="${cls}" data-tip="${k} ${m[k] === true ? K("완료", "done") : k === working ? (SNAPSHOT ? K("스냅샷 시점에 수집 중", "in progress at the snapshot date", "in corso alla data dell'istantanea", "en cours à la date de l'instantané") : K("수집 중", "collecting")) : m[k] === false ? K("대기", "waiting") : K("범위 밖", "out of range")}"></i>`; }).join("")).join("");
   const months = Object.keys(m).sort();
   $("bf-sub").textContent = `${months[0] ? months[0].slice(0, 4) : ""}–${months.length ? months[months.length - 1].slice(0, 4) : ""} · ${bf.months_done}/${bf.months_total}${K("개월 완료 · 달마다 최대 ", " months done · up to ")}${fmt(bf.page_cap * (bf.page_size || 25))}${K("편", " papers/month")}`;
   $("years").innerHTML = Object.entries(bf.years).sort().reverse().map(([y, v]) => `<span>${y} ≈${fmt(v.approx_papers)}${K("편", "")}</span>`).join("");
@@ -505,7 +536,7 @@ function renderInsights(d) {
     const max = Math.max(...rows.map(p => p.inc + p.dec), 1);
     $("cons").innerHTML = page.map((p, i) => { const up = p.score > 0, n = up ? p.inc : p.dec;
       const dx = dxName(p.disease, p.disease_label);
-      const word = `<span class="arrow ${up ? "up" : "down"}">${level === "eli10" ? (up ? K("많아짐", "up") : K("줄어듦", "down")) : up ? "▲" : "▼"}</span>`;
+      const word = `<span class="arrow ${up ? "up" : "down"}">${level === "eli10" ? (up ? K("더 많음", "higher", "di più", "plus") : K("더 적음", "lower", "di meno", "moins")) : up ? "▲" : "▼"}</span>`;
       const counts = level === "pro" ? `<span class="cnt">${p.inc}/${p.dec}/${p.null || 0}</span>` : "";
       return `<div class="crow ${level === "eli10" ? "w" : level === "pro" ? "p" : ""}" style="animation-delay:${i * 70}ms" data-tip="${esc(p.taxon)} — ${esc(dx)}: ${K("증가", "increase")} ${p.inc} · ${K("감소", "decrease")} ${p.dec} · ${p.papers} ${K("편", "papers")}${p.minerva_agrees === true ? K(" · MINERVA와 같은 방향", " · same direction as MINERVA") : p.minerva_agrees === false ? K(" · MINERVA와 반대", " · opposite to MINERVA") : ""}">
         <i>${esc(p.taxon)}</i>${word}<span class="dx">${esc(dx)}</span>${counts}
@@ -547,10 +578,10 @@ function brief() {
   const agree = ins && ins.minerva_agreement ? ins.minerva_agreement.agree + "/" + ins.minerva_agreement.compared : "—";
   let h;
   if (level === "eli10") h = K(
-    `AI가 마이크로바이옴 논문 <b>${fmt(P0)}편</b>을 읽었어요. ${rd ? `요즘은 <em>${rd}</em> 연구가 빨리 늘고 있어요.` : ""} ${c ? `<b>${esc(c.taxon)}</b>라는 세균은 <b>${cd}</b>일 때 ${c.score > 0 ? "많아진대요" : "줄어든대요"}.` : ""} ${nd ? `다음엔 <u>${nd}</u>을 더 알아보면 좋겠어요.` : ""}`,
-    `The AI has read <b>${fmt(P0)}</b> microbiome papers. ${rd ? `Research on <em>${rd}</em> is growing fast.` : ""} ${c ? `A germ called <b>${esc(c.taxon)}</b> tends to ${c.score > 0 ? "go up" : "go down"} in <b>${cd}</b>.` : ""} ${nd ? `Next, it would help to learn more about <u>${nd}</u>.` : ""}`,
-    `L'IA ha letto <b>${fmt(P0)}</b> articoli sul microbioma. ${rd ? `La ricerca su <em>${rd}</em> sta crescendo in fretta.` : ""} ${c ? `Un batterio che si chiama <b>${esc(c.taxon)}</b> di solito ${c.score > 0 ? "aumenta" : "diminuisce"} nelle persone con <b>${cd}</b>.` : ""} ${nd ? `Adesso sarebbe utile scoprire di più su <u>${nd}</u>.` : ""}`,
-    `L'IA a lu <b>${fmt(P0)}</b> articles sur le microbiome. ${rd ? `La recherche sur <em>${rd}</em> grandit très vite.` : ""} ${c ? `Un microbe qui s'appelle <b>${esc(c.taxon)}</b> a tendance à ${c.score > 0 ? "augmenter" : "diminuer"} chez les personnes touchées par <b>${cd}</b>.` : ""} ${nd ? `Maintenant, il serait utile d'en savoir plus sur <u>${nd}</u>.` : ""}`);
+    `AI가 마이크로바이옴 논문 <b>${fmt(P0)}편</b>을 읽었어요. ${rd ? `요즘은 <em>${rd}</em> 연구가 빨리 늘고 있어요.` : ""} ${c ? `<b>${cd}</b> 환자에게서는 <b>${esc(c.taxon)}</b>라는 세균이 ${c.score > 0 ? "더 많다고" : "더 적다고"} 보고한 논문이 많아요.` : ""} ${nd ? `다음엔 <u>${nd}</u>을 더 알아보면 좋겠어요.` : ""}`,
+    `The AI has read <b>${fmt(P0)}</b> microbiome papers. ${rd ? `Research on <em>${rd}</em> is growing fast.` : ""} ${c ? `Most papers report a germ called <b>${esc(c.taxon)}</b> as ${c.score > 0 ? "higher" : "lower"} in people with <b>${cd}</b>.` : ""} ${nd ? `Next, it would help to learn more about <u>${nd}</u>.` : ""}`,
+    `L'IA ha letto <b>${fmt(P0)}</b> articoli sul microbioma. ${rd ? `La ricerca su <em>${rd}</em> sta crescendo in fretta.` : ""} ${c ? `La maggior parte degli articoli riporta un batterio che si chiama <b>${esc(c.taxon)}</b> ${c.score > 0 ? "più abbondante" : "meno abbondante"} nelle persone con <b>${cd}</b>.` : ""} ${nd ? `Adesso sarebbe utile scoprire di più su <u>${nd}</u>.` : ""}`,
+    `L'IA a lu <b>${fmt(P0)}</b> articles sur le microbiome. ${rd ? `La recherche sur <em>${rd}</em> grandit très vite.` : ""} ${c ? `La plupart des articles rapportent un microbe qui s'appelle <b>${esc(c.taxon)}</b> ${c.score > 0 ? "plus abondant" : "moins abondant"} chez les personnes touchées par <b>${cd}</b>.` : ""} ${nd ? `Maintenant, il serait utile d'en savoir plus sur <u>${nd}</u>.` : ""}`);
   else if (level === "pro") h = K(
     `초록 ${fmt(P0)}편 기계 판독. 최대 성장: 질병 <em>${rd} ×${g(r[0])}</em>, 방법 <em>${md} ×${g(m[0])}</em>. 최다 합의: <b>${c ? esc(c.taxon) + " " + (c.score > 0 ? "↑" : "↓") + " " + cd : ""}</b> (${c ? c.inc + "/" + c.dec : ""}). MINERVA 방향 일치 ${agree}. 우선 연구: <u>${nd}</u>.`,
     `${fmt(P0)} abstracts machine-read. Top growth: condition <em>${rd} ×${g(r[0])}</em>, method <em>${md} ×${g(m[0])}</em>. Strongest consensus: <b>${c ? esc(c.taxon) + " " + (c.score > 0 ? "↑" : "↓") + " " + cd : ""}</b> (${c ? c.inc + "/" + c.dec : ""}). MINERVA direction agreement ${agree}. Priority: <u>${nd}</u>.`,
@@ -590,7 +621,7 @@ function renderIndustry() {
     [K("중단·철회 임상", "Terminated / Withdrawn"), fmt(k.terminated_or_withdrawn_trials), K("실패/분기 분석", "Failure radar")],
     [K("추적 기업 수", "Tracked companies"), fmt(k.tracked_companies), "S1–S6"],
     [K("기업 연구 논문", "Corporate papers"), fmt(k.corporate_papers_total), K(`2023+ ${fmt(k.corporate_papers_2023_plus)}편`, `2023+: ${fmt(k.corporate_papers_2023_plus)}`)],
-    [K("FDA 승인 제품", "FDA approvals"), fmt(k.fda_approved_products), "openFDA verified"],
+    [K("FDA 승인 제품", "FDA approvals"), fmt(k.fda_approved_products), K("출처: openFDA", "source: openFDA", "fonte: openFDA", "source : openFDA")],
   ];
   $("ind-kpis").innerHTML = kpis.map(([lbl, val, sub]) =>
     `<div class="ind-kpi"><small>${esc(lbl)}</small><b>${esc(val)}</b><em>${esc(sub)}</em></div>`).join("");
@@ -640,8 +671,8 @@ function renderIndustry() {
         `<td>${esc(dis)} ${links}</td></tr>`;
     }).join("") + `</tbody></table>`;
   const fdas = d.fda_milestones || [];
-  $("ind-fda").innerHTML = `<div class="ind-subh">${esc(K("FDA 승인 마이크로바이옴 마일스톤 (openFDA 검증)", "FDA Microbiome Regulatory Milestones (openFDA)"))}</div>` +
-    fdas.map(f => `<div class="ind-fitem"><span><b>${esc(f.brand_name)}</b> (${esc(f.application_or_ndc)}) · ${esc(f.sponsor)} · ${esc(f.approval_or_marketing_date)}</span>` +
+  $("ind-fda").innerHTML = `<div class="ind-subh">${esc(K("FDA 승인 마이크로바이옴 제품 (openFDA 기록)", "FDA-approved microbiome products (openFDA records)", "Prodotti per il microbioma approvati dalla FDA (dati openFDA)", "Produits du microbiome approuvés par la FDA (données openFDA)"))}</div>` +
+    fdas.map(f => `<div class="ind-fitem"><span><b>${esc(f.brand_name)}</b> (${esc(f.application_or_ndc)}) · ${esc(f.sponsor)} · ${esc(K("시판 시작일", "marketing start date", "inizio commercializzazione", "début de commercialisation"))} ${esc(f.approval_or_marketing_date)}</span>` +
       `<a href="${esc(f.source_url)}" target="_blank" rel="noopener">openFDA ↗</a></div>`).join("");
   const tracks = d.collaboration_tracks || [];
   $("ind-collab").innerHTML = `<div class="ind-subh">${esc(K("MINERVA · M-SAGE 산업계 참여 및 협업 트랙", "MINERVA & M-SAGE Industry Participation Tracks"))}</div>` +
@@ -651,7 +682,7 @@ function renderIndustry() {
       `<p>${esc(lang === "ko" ? tr.description_ko : tr.description)}</p>` +
       `<a href="${esc(tr.url)}" target="_blank" rel="noopener">minervabio.org ↗</a></div>`).join("") + `</div>` +
     `<div class="ind-cta-bar">` +
-      `<a class="ind-cta-btn" href="${esc(labHref("insights#g=clinic&t=clinic"))}">${esc(K(`모집 임상 파인더 (${fmt((d.recruiting_trials || []).length)}) →`, `Recruiting Trial Finder (${fmt((d.recruiting_trials || []).length)}) →`))}</a>` +
+      `<a class="ind-cta-btn" href="${esc(labHref("insights#g=clinic&t=clinic"))}">${esc(K(`모집 임상 찾기 (${fmt((d.recruiting_trials || []).length)}건 수록) →`, `Recruiting Trial Finder (${fmt((d.recruiting_trials || []).length)} listed) →`, `Trova studi in arruolamento (${fmt((d.recruiting_trials || []).length)} elencati) →`, `Trouver un essai qui recrute (${fmt((d.recruiting_trials || []).length)} répertoriés) →`))}</a>` +
       `<a class="ind-cta-btn" href="${esc(labHref("insights#g=clinic&t=clinic"))}">${esc(K(`FDA 규제·딥다이브 브리프 (${fmt((d.deep_dive_briefs || []).length)}) →`, `openFDA & Deep-Dive Briefs (${fmt((d.deep_dive_briefs || []).length)}) →`))}</a>` +
       `<a class="ind-cta-btn" href="${esc(labHref("insights#g=evidence&t=mol"))}">${esc(K("대사체·약물 타겟 보기 →", "Metabolites & Drug Targets →"))}</a>` +
     `</div>`;
@@ -723,7 +754,8 @@ function exploreTiles() {
   if (H && (H.label || H.label_en)) { const name = lang === "ko" ? (H.label || H.label_en) : H.category === "Taxon" ? (H.label_en || H.label) : trendName(H.category, {id: H.id, name: H.label_en || H.label});
     const grow = typeof H.value === "number" && /^x\b/i.test(H.unit || "");
     out.push({id: "rank", sec: "rankings", to: "insights#g=highlights&t=rank", col: C.lime, head: K("랭킹", "Rankings", "Classifiche", "Classements"),
-      text: V({eli10: [`요즘 가장 뜨는 주제: ${name}`, `Hottest topic right now: ${name}`, `Il tema più caldo adesso: ${name}`, `Le sujet le plus en vogue : ${name}`],
+      text: V({eli10: SNAPSHOT ? [`가장 빨리 뜨는 주제: ${name}`, `Fastest-rising topic: ${name}`, `Il tema in più rapida crescita: ${name}`, `Le sujet qui monte le plus vite : ${name}`]
+                           : [`요즘 가장 뜨는 주제: ${name}`, `Hottest topic right now: ${name}`, `Il tema più caldo adesso: ${name}`, `Le sujet le plus en vogue : ${name}`],
         eli20: [`가장 뜨거운 주제 1위: ${name}`, `#1 hottest topic: ${name}`, `Tema più caldo n. 1: ${name}`, `Sujet le plus en vogue n° 1 : ${name}`],
         pro: [`최고 성장 주제 1위(논문 비율 성장): ${name}`, `#1 hottest topic (share growth): ${name}`, `Tema più caldo n. 1 (crescita della quota): ${name}`, `Sujet n° 1 (croissance de la part) : ${name}`]}),
       num: typeof H.value === "number" ? (grow ? "×" + H.value.toFixed(1) : fmt(H.value)) : "#1", unit: ""}); }
@@ -781,12 +813,12 @@ function exploreTiles() {
     num: fmt(prCnt), unit: K("건", "preprints", "preprint", "prépub.")});
   const meCnt = ((ME.tools || []).length + (ME.resources || []).length);
   if (meCnt > 0) out.push({id: "methods", sec: "trends", to: "insights#g=trends&t=methods", col: "#c084fc", head: K("분석 도구 · 공개 코호트 DB", "Tools & Open Cohorts", "Strumenti e coorti", "Outils et bases"),
-    text: K("32.9만 편 실측 파이프라인 채택 추이와 OpenAlex 인용 지표", "Measured adoption across 329k papers + OpenAlex citations"),
+    text: K("논문에서 잰 분석 도구 채택 추이와 OpenAlex 인용 수", "Tool adoption measured in the papers + OpenAlex citations", "Adozione degli strumenti misurata negli articoli + citazioni OpenAlex", "Adoption des outils mesurée dans les articles + citations OpenAlex"),
     num: fmt(meCnt), unit: K("개 자원", "resources", "risorse", "ressources")});
   const rcCnt = (IN.recruiting_trials || []).length;
   if (rcCnt > 0) out.push({id: "recruiting", sec: "trials", to: "insights#g=clinic&t=clinic", col: "#38bdf8", head: K("모집 중 임상 · FDA", "Recruiting Trials & FDA", "Studi attivi & FDA", "Essais actifs & FDA"),
-    text: K("ClinicalTrials.gov 실시간 모집 시험 및 openFDA 승인·510(k)", "Recruiting microbiome trials finder, FDA BLAs & 3 Deep-Dive briefs"),
-    num: fmt(rcCnt), unit: K("건", "trials", "studi", "essais")});
+    text: K("ClinicalTrials.gov 모집 중 시험 목록과 openFDA 기록·510(k)", "Recruiting microbiome trials finder, FDA BLAs & 3 Deep-Dive briefs"),
+    num: fmt(rcCnt), unit: K("건 수록", "trials listed", "studi elencati", "essais répertoriés")});
   out.forEach(t => { t.cav = sc(t.sec); });
   return out.slice(0, 9);
 }
@@ -814,6 +846,7 @@ function communityTile(SU) {
 document.addEventListener("msage:community", () => renderExplore());   // the invitation was switched on, off or re-addressed after the page was drawn
 function pollStories() { getJSON("/api/site/msage/stories", window.MSAGE_STORIES).then(d => { stories = d; renderExplore(); }).catch(() => {}); }
 function staticMode() {
+  if (!SNAPSHOT) { const gc = $("g-collect"); if (gc) gc.closest(".gauge").style.display = ""; }   // cockpit.html ships it hidden (the public snapshot never shows it)
   if (!STATIC) return;
   // packaged website: same pages and motion; only links that need the live server are dropped,
   // and public builds leave out operations data (status lights, AI cost, agent orchestra)
@@ -824,6 +857,7 @@ function staticMode() {
     const lights = $("lights"); if (lights) lights.style.display = "none";
     document.querySelectorAll(".panel.log").forEach(el => el.style.display = "none");
     const g = $("g-cost"); if (g) g.closest(".gauge").style.display = "none";
+    const gc = $("g-collect"); if (gc) { gc.closest(".gauge").style.display = "none"; gc.closest(".gauges").style.gridTemplateColumns = "1fr 1fr"; }   // a per-hour rate means nothing in a snapshot
     document.querySelectorAll('.dock a[href*="m=agents"]').forEach(el => el.remove());
   }
 }
@@ -859,10 +893,8 @@ function IT_WORDS() { return {
   "ELI20 · university level: what was counted, why it matters and what is uncertain.": "ELI20 · livello universitario: che cosa è stato contato, perché conta e che cosa è incerto.",
   "PRO · for researchers: exact definitions, thresholds, computations and caveats.": "PRO · per ricercatori: definizioni esatte, soglie, calcoli e limiti.",
   "Relations papers agree on": "Relazioni su cui gli articoli concordano",
-  "Which germs go up or down in which illness": "Quali batteri aumentano o diminuiscono in quale malattia",
   "Microbe–condition links reported in the same direction by many papers": "Legami microbo–patologia riportati nella stessa direzione da molti articoli",
   "Direction vote: increase/decrease/no-difference sentences (AI re-judged)": "Voto di direzione: frasi di aumento/diminuzione/nessuna differenza (rivalutate dall'IA)",
-  "'Goes up' means the germ is higher in that illness, 'goes down' means lower. A longer bar means more papers said so.": "\"Aumenta\" vuol dire che il batterio è più abbondante in quella malattia, \"diminuisce\" che è meno abbondante. Più la barra è lunga, più articoli lo dicono.",
   "Red ▲ = most reports say this microbe is higher in the condition, blue ▼ = lower. Counts are evidence sentences. Co-observation, not causation.": "Rosso ▲ = la maggior parte dei resoconti indica questo microbo più abbondante nella patologia, blu ▼ = meno abbondante. I numeri sono frasi di evidenza. Co-osservazione, non causalità.",
   "Score = (inc−dec)/(inc+dec+null), ≥ 4 votes, phylum excluded. Sentences pass the Qwen judge plus the deterministic grounded_direction check. Numbers = inc/dec/null. Abstract-level, not expert-validated.": "Punteggio = (aum−dim)/(aum+dim+nulle), ≥ 4 voti, phylum escluso. Le frasi superano il giudizio di Qwen più il controllo deterministico grounded_direction. Numeri = aum/dim/nulle. Livello abstract, non validato da esperti.",
   "Rising topics": "Temi emergenti",
@@ -1178,10 +1210,8 @@ function FR_WORDS() { return {
   "ELI20 · university level: what was counted, why it matters and what is uncertain.": "ELI20 · niveau universitaire : ce qui a été compté, pourquoi c'est important et ce qui reste incertain.",
   "PRO · for researchers: exact definitions, thresholds, computations and caveats.": "PRO · pour les chercheurs : définitions exactes, seuils, calculs et limites.",
   "Relations papers agree on": "Relations sur lesquelles les articles s'accordent",
-  "Which germs go up or down in which illness": "Quels microbes augmentent ou diminuent dans quelle maladie",
   "Microbe–condition links reported in the same direction by many papers": "Liens microbe–pathologie rapportés dans le même sens par de nombreux articles",
   "Direction vote: increase/decrease/no-difference sentences (AI re-judged)": "Vote de direction : phrases d'augmentation/diminution/absence de différence (rejugées par l'IA)",
-  "'Goes up' means the germ is higher in that illness, 'goes down' means lower. A longer bar means more papers said so.": "« Augmente » veut dire que le microbe est plus abondant dans cette maladie, « diminue » qu'il l'est moins. Plus la barre est longue, plus il y a d'articles qui le disent.",
   "Red ▲ = most reports say this microbe is higher in the condition, blue ▼ = lower. Counts are evidence sentences. Co-observation, not causation.": "Rouge ▲ = la plupart des comptes rendus indiquent ce microbe plus abondant dans la pathologie, bleu ▼ = moins abondant. Les nombres sont des phrases de preuve. Co-observation, pas causalité.",
   "Score = (inc−dec)/(inc+dec+null), ≥ 4 votes, phylum excluded. Sentences pass the Qwen judge plus the deterministic grounded_direction check. Numbers = inc/dec/null. Abstract-level, not expert-validated.": "Score = (aug−dim)/(aug+dim+nul), ≥ 4 votes, phylum exclu. Les phrases passent le juge Qwen plus le contrôle déterministe grounded_direction. Nombres = aug/dim/nul. Niveau résumé, non validé par des experts.",
   "Rising topics": "Thèmes en essor",

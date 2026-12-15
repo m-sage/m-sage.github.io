@@ -45,6 +45,7 @@ const MODULES = {insights: ["인사이트 랩", "Insight lab"], people: ["연구
   world: ["세계 흐름", "World"], gaps: ["빈 곳", "Gaps"], backfill: ["수집 진행", "Collection"], agents: ["에이전트", "Agents"], minerva: ["MINERVA", "MINERVA"]};
 const STATIC = window.MSAGE_STATIC || null;            // set only in the packaged, server-free website
 if (STATIC && STATIC.public) delete MODULES.agents;      // operations are not published
+const SNAPSHOT = !!(STATIC && STATIC.public);            // the public website: a dated snapshot, so no "live / just / right now" wording
 let mod = qs.get("m") || "people";
 if (!MODULES[mod]) mod = "people";
 const charts = [];
@@ -62,7 +63,8 @@ const INTRO = {
   radar: {eli10: ["요즘 과학자들이 더 많이 이야기하는 주제와 덜 이야기하는 주제예요.", "Topics scientists talk about more, or less, lately."],
           eli20: ["질병과 연구 주제별로 최근 관심이 늘었는지 줄었는지 보여 줍니다. 오른쪽에 있을수록 최근 논문에서 비중이 커진 주제입니다.", "Whether recent interest in each condition and topic grew or shrank. Further right = a larger share of recent papers."],
           pro: ["최근 3개월 대 이전 기간의 문서 점유율 변화(%), 논문 ≥100. 수집량이 기간마다 달라 개수 대신 점유율을 비교합니다.", "Change in share of papers, last 3 months vs the earlier window (≥100 papers). Shares, not counts, because collection volume differs by period."]},
-  findings: {eli10: ["AI가 방금 읽은 논문에서 가장 중요한 한 줄이에요.", "The key line from papers the AI just read."],
+  findings: {eli10: SNAPSHOT ? ["AI가 읽은 논문에서 가장 중요한 한 줄이에요.", "The key line from papers the AI read.", "La frase chiave degli articoli che l'IA ha letto.", "La phrase clé des articles que l'IA a lus."]
+                             : ["AI가 방금 읽은 논문에서 가장 중요한 한 줄이에요.", "The key line from papers the AI just read."],
              eli20: ["AI가 초록을 읽고 원문 문장과 대조해 통과시킨 최신 발견들입니다. 모두 잠정 결과입니다.", "Recent findings the AI read from abstracts and checked against the source sentence. All provisional."],
              pro: ["초록 한정 판독, 인용 문장이 원문과 일치해야 통과(source-validated). 요약은 모델 생성이며 수치는 원문 확인이 필요합니다.", "Abstract-only reading, accepted only when the quoted sentence matches the source. Summaries are model-generated; check numbers against the paper."]},
   world: {eli10: ["어느 나라에서 연구를 많이 하는지, 어느 나라끼리 함께 하는지 보여요.", "Which countries do the most research, and which work together."],
@@ -381,7 +383,7 @@ const MOD_STORY = {minerva: "minerva", findings: "findings", radar: "radar", peo
 const MOD_COCKPIT = {people: "p-people", radar: "p-radar", findings: "p-feed", world: "p-world", gaps: "p-gaps", backfill: "p-backfill", agents: "p-log"};
 const hasStory = sec => !!sec && !(STATIC && STATIC.public && (sec === "engine" || sec === "vitals"));   // the public package has no operations sections
 const viewLinks = (story, cockpit) => (hasStory(story) ? `<a class="ms-link" data-to="story" href="${esc(ROUTE.story + "#s-" + story)}">${K("이야기에서 읽기 →", "Read the story section →", "Leggi la sezione della storia →", "Lire la section du récit →")}</a>` : "") +
-  (cockpit ? `<a class="ms-link" data-to="cockpit" href="${esc(ROUTE.cockpit + "#" + cockpit)}">${K("조종석에서 실시간으로 →", "Live in the cockpit →", "In tempo reale nel cruscotto →", "En direct dans le tableau de bord →")}</a>` : "");
+  (cockpit ? `<a class="ms-link" data-to="cockpit" href="${esc(ROUTE.cockpit + "#" + cockpit)}">${SNAPSHOT ? K("조종석에서 보기 →", "See it in the cockpit →", "Vedi nel cruscotto →", "Voir dans le tableau de bord →") : K("조종석에서 실시간으로 →", "Live in the cockpit →", "In tempo reale nel cruscotto →", "En direct dans le tableau de bord →")}</a>` : "");
 const secCavText = key => { const c = ((INS || {}).caveats_sections || {})[key]; if (!c) return "";
   return (lang === "ko" ? (c.ko || c.en) : lang === "en" ? c.en : (c[lang] || xlate(c.en || ""))) || ""; };
 // the chip's HTML from suite.js; that script loads after this one, so the same markup is written here until it is there (suite.js then labels it)
@@ -745,7 +747,8 @@ r_tt: {
     eli20: [`변화 값이 있는 ${n}개 항목 중 ${u}개는 점유율이 늘고 ${d}개는 줄었습니다.`, `Of ${n} items with a change value, ${u} gained share and ${d} lost share.`, `Delle ${n} voci con una variazione, ${u} hanno guadagnato quota e ${d} l'hanno persa.`, `Sur ${n} éléments avec une variation, ${u} ont gagné en part et ${d} en ont perdu.`]})},
 /* --- latest findings --- */
 f_cards: {
-  what: {eli10: ["AI가 방금 읽은 과학 보고서에서 뽑은 가장 중요한 한 줄이에요.", "The most important line from science reports the AI just read.", "La frase più importante dei resoconti scientifici che l'IA ha appena letto.", "La phrase la plus importante des comptes rendus scientifiques que l'IA vient de lire."],
+  what: {eli10: SNAPSHOT ? ["AI가 읽은 과학 보고서에서 뽑은 가장 중요한 한 줄이에요.", "The most important line from science reports the AI read.", "La frase più importante dei resoconti scientifici che l'IA ha letto.", "La phrase la plus importante des comptes rendus scientifiques que l'IA a lus."]
+                         : ["AI가 방금 읽은 과학 보고서에서 뽑은 가장 중요한 한 줄이에요.", "The most important line from science reports the AI just read.", "La frase più importante dei resoconti scientifici che l'IA ha appena letto.", "La phrase la plus importante des comptes rendus scientifiques que l'IA vient de lire."],
     eli20: ["주제별 최신 논문의 AI 요약입니다. 인용 문장이 원문과 맞는지 확인을 통과한 것만 보여 줍니다.", "AI summaries of recent papers by topic, shown only when the quoted sentence matched the source.", "Riassunti IA degli articoli recenti per tema, mostrati solo se la frase citata corrisponde alla fonte.", "Résumés IA d'articles récents par sujet, affichés seulement si la phrase citée correspond à la source."]},
   how: {eli10: ["위 버튼으로 주제를 골라요. 카드 아래 '원문'을 누르면 진짜 보고서를 볼 수 있어요.", "Pick a topic with the buttons. Click 'Source' under a card to open the real report.", "Scegli un tema con i pulsanti. Clicca “Fonte” sotto una scheda per aprire il resoconto vero.", "Choisis un sujet avec les boutons. Clique sur « Source » sous une carte pour ouvrir le vrai compte rendu."],
     eli20: ["버튼 = 주제 필터 · 카드 = 요약, 원 논문 제목, 학술지·날짜 · 최신 순 · '원문'은 Europe PMC로 연결됩니다.", "Buttons = topic filter · card = summary, original title, journal and date · newest first · 'Source' opens Europe PMC.", "Pulsanti = filtro per tema · scheda = riassunto, titolo originale, rivista e data · dal più recente · “Fonte” apre Europe PMC.", "Boutons = filtre par sujet · carte = résumé, titre original, revue et date · du plus récent · « Source » ouvre Europe PMC."],
@@ -1162,7 +1165,8 @@ i_tlist: {
   how: {eli10: ["병을 골라 볼 수 있어요. NCT 번호를 누르면 시험 페이지가 열려요.", "You can pick an illness. Click an NCT number to open the trial page.", "Puoi scegliere una malattia. Clicca un numero NCT per aprire la pagina della sperimentazione.", "Tu peux choisir une maladie. Clique sur un numéro NCT pour ouvrir la page de l'essai."],
     eli20: ["선택 상자 = 질병 필터(괄호 = 시험 수) · NCT = 등록 번호 링크 · 칩 = 질병과 개입 종류 · 질병을 고르면 진행·완료 수와 주요 의뢰자도 나옵니다.", "Select = condition filter (trials in brackets) · NCT = registry link · chips = condition and intervention type · picking a condition also shows active/completed counts and top sponsors.", "Selezione = filtro per patologia (sperimentazioni tra parentesi) · NCT = link al registro · etichette = patologia e tipo di intervento · scegliendo una patologia compaiono anche in corso/completati e promotori principali.", "Liste = filtre par pathologie (essais entre parenthèses) · NCT = lien vers le registre · étiquettes = pathologie et type d'intervention · choisir une pathologie affiche aussi en cours/terminés et principaux promoteurs."],
     pro: ["질병별 최신 시험 목록을 합쳐 NCT 중복을 없애고 시작일 순으로 정렬합니다. 등록 정보는 의뢰자가 쓴 것이며 결과나 효과를 뜻하지 않습니다.", "Per-condition latest lists merged, NCT duplicates removed, sorted by start date. Registry entries are sponsor-written and say nothing about results or efficacy.", "Elenchi recenti per patologia uniti, duplicati NCT rimossi, ordinati per data di inizio. Le voci del registro sono scritte dal promotore e non dicono nulla su risultati o efficacia.", "Listes récentes par pathologie fusionnées, doublons NCT retirés, tri par date de début. Les fiches du registre sont rédigées par le promoteur et ne disent rien des résultats ou de l'efficacité."]},
-  key: ({n, r, date}) => !n ? null : ({eli10: [`여기 시험 ${n}개 중 ${r}개는 지금 참가자를 모으고 있어요.`, `${r} of the ${n} trials here are looking for volunteers right now.`, `${r} delle ${n} sperimentazioni qui cercano volontari adesso.`, `${r} des ${n} essais ici cherchent des volontaires en ce moment.`],
+  key: ({n, r, date}) => !n ? null : ({eli10: SNAPSHOT ? [`여기 시험 ${n}개 중 ${r}개는 이 목록을 만들 때 참가자를 모으고 있었어요.`, `${r} of the ${n} trials here were looking for volunteers when this list was made.`, `${r} delle ${n} sperimentazioni qui cercavano volontari quando è stato fatto questo elenco.`, `${r} des ${n} essais ici cherchaient des volontaires quand cette liste a été faite.`]
+                    : [`여기 시험 ${n}개 중 ${r}개는 지금 참가자를 모으고 있어요.`, `${r} of the ${n} trials here are looking for volunteers right now.`, `${r} delle ${n} sperimentazioni qui cercano volontari adesso.`, `${r} des ${n} essais ici cherchent des volontaires en ce moment.`],
     eli20: [`표시된 ${n}건 중 모집 중 ${r}건이며, 가장 늦은 시작일은 ${date}입니다(예정일 포함).`, `${n} trials shown, ${r} recruiting; the latest start date is ${date} (planned dates included).`, `${n} sperimentazioni mostrate, ${r} in reclutamento; la data di inizio più tarda è ${date} (date previste incluse).`, `${n} essais affichés, ${r} en recrutement ; la date de début la plus tardive est ${date} (dates prévues comprises).`]})},
 /* --- insight lab: severity, risk, mechanisms --- */
 i_sv: {
@@ -1585,7 +1589,7 @@ function iclinic(d, pane) {
     if (recList.length) {
       const recDisOpts = [...new Set(recList.flatMap(t => t.diseases || []))].sort();
       const recModOpts = [...new Set(recList.flatMap(t => t.modalities || []))].sort();
-      eh += `<div class="box"><h2>${K("모집 중인 마이크로바이옴 임상시험 파인더", "Recruiting Clinical Trial Finder (ClinicalTrials.gov)")} <small>(${fmt(recList.length)})</small></h2>
+      eh += `<div class="box"><h2>${K("모집 중인 마이크로바이옴 임상시험 파인더", "Recruiting Clinical Trial Finder (ClinicalTrials.gov)")} <small>(${K(`${fmt(recList.length)}건 수록`, `${fmt(recList.length)} listed`, `${fmt(recList.length)} elencati`, `${fmt(recList.length)} répertoriés`)})</small></h2>
         <p class="hint">${K("현재 참가자를 모집 중이거나 모집 예정인 중재 임상시험입니다. 질환·모달리티·임상 단계·스폰서 유형별로 즉시 검색하세요.", "Active & recruiting interventional microbiome trials across academia and industry. Filter by condition, modality, phase, and sponsor type.")}</p>
         <div class="hub-ctl">
           <input id="rec-q" type="search" placeholder="${esc(K("질환, 스폰서, NCT ID, 약물/균주 검색…", "Search NCT ID, title, sponsor…"))}">
@@ -1600,7 +1604,7 @@ function iclinic(d, pane) {
       eh += `<div class="row2"><div class="box"><h2>${K("FDA 승인 치료제 라벨 & FAERS 시판 후 보고", "FDA Approved BLA Labels & FAERS Signal Summary")}</h2>
         <div class="hub-grid">${(reg.bla_labels || []).map(b => {
           const fa = (reg.faers_summaries || []).find(f => f.brand_name === b.brand_name);
-          return `<div class="hub-card"><h3><span>${esc(b.brand_name)} (${esc(b.application)})</span><small>${esc(b.approval_date)}</small></h3>
+          return `<div class="hub-card"><h3><span>${esc(b.brand_name)} (${esc(b.application)})</span><small>${esc(K("시판 시작일", "marketing start date", "inizio commercializzazione", "début de commercialisation"))} ${esc(b.approval_date)} (openFDA)</small></h3>
             <div class="hub-sub">${esc(b.sponsor)} · ${esc(b.route)}</div>
             <p style="margin:0;font-size:12px;color:var(--muted)">${esc((b.indication_snippet || "").slice(0, 180))}…</p>
             ${fa ? `<div class="hub-pills"><span class="hub-pill warn">FAERS: ${fmt(fa.total_reports)} reports</span>${(fa.top_reactions || []).slice(0, 3).map(r => `<span class="hub-pill">${esc(r.term)} (${fmt(r.count)})</span>`).join("")}</div>` : ""}
@@ -1726,7 +1730,10 @@ function imol(d, pane) {
   const cnt = MO.counts || {};
   pane.innerHTML = `<div class="box"><h2>${K("미생물 대사체 · 약물 상호작용 · 숙주 수용체 아틀라스", "Microbial Metabolites, Pharmacomicrobiomics & Host Receptors")}</h2>
     <p class="hint">${V({eli10: ["세균이 만드는 물질(부티레이트 등)과 세균과 함께 자주 연구되는 약물(항암제·당뇨약 등), 그리고 그 신호를 받는 사람 몸의 수용체를 모았어요.", "Body substances microbes make, medicines affected by microbes, and human sensors (receptors) linked across public chemistry databases."],
-      eli20: [`32.9만 편 코퍼스에서 실제 빈도를 측정하고 PubChem(${fmt(cnt.pubchem_linked)}) · ChEMBL(${fmt(cnt.chembl_linked)}) · Open Targets(${fmt(cnt.opentargets_linked)}) · Reactome(${fmt(cnt.reactome_linked)}) 공식 API로 연결했습니다.`, `Corpus frequencies measured across 329k+ papers and linked live to PubChem (${fmt(cnt.pubchem_linked)}), ChEMBL (${fmt(cnt.chembl_linked)}), Open Targets (${fmt(cnt.opentargets_linked)}) & Reactome (${fmt(cnt.reactome_linked)}).`],
+      eli20: [`M-SAGE 논문 모음에서 실제 빈도를 측정하고 PubChem(${fmt(cnt.pubchem_linked)}) · ChEMBL(${fmt(cnt.chembl_linked)}) · Open Targets(${fmt(cnt.opentargets_linked)}) · Reactome(${fmt(cnt.reactome_linked)}) 공식 자료와 연결했습니다.`,
+        `Frequencies measured across the M-SAGE paper collection and linked to PubChem (${fmt(cnt.pubchem_linked)}), ChEMBL (${fmt(cnt.chembl_linked)}), Open Targets (${fmt(cnt.opentargets_linked)}) & Reactome (${fmt(cnt.reactome_linked)}).`,
+        `Frequenze misurate nella raccolta di articoli di M-SAGE e collegate a PubChem (${fmt(cnt.pubchem_linked)}), ChEMBL (${fmt(cnt.chembl_linked)}), Open Targets (${fmt(cnt.opentargets_linked)}) e Reactome (${fmt(cnt.reactome_linked)}).`,
+        `Fréquences mesurées dans la collection d'articles de M-SAGE et reliées à PubChem (${fmt(cnt.pubchem_linked)}), ChEMBL (${fmt(cnt.chembl_linked)}), Open Targets (${fmt(cnt.opentargets_linked)}) et Reactome (${fmt(cnt.reactome_linked)}).`],
       pro: [MO.scientific_disclaimer || ""]})}</p>
     <div class="seg mini" id="mol-seg"><button class="on" data-v="met">${K(`미생물 대사체 (${mets.length})`, `Metabolites (${mets.length})`)}</button><button data-v="drug">${K(`약물-마이크로바이옴 (${drugs.length})`, `Drugs & Immunotherapy (${drugs.length})`)}</button><button data-v="rec">${K(`숙주 수용체 (${recs.length})`, `Host Receptors (${recs.length})`)}</button></div>
     <div class="chart" style="height:290px;margin-top:8px" id="mol-chart"></div></div>
@@ -4867,6 +4874,7 @@ function toggles() {
 }
 function fresh(d) {
   if (mod === "insights") return `${K("지식 그래프 기준", "Knowledge graph as of")} ${d.as_of} · ${K("논문", "papers")} ${fmt((d.build || {}).papers_read)}${STATIC ? " · " + K("스냅샷 버전", "release") + " " + STATIC.release : " · " + K("3시간마다 재생성", "rebuilt every 3 hours")}`;
+  if (LIVE[mod] && STATIC) return `${K("스냅샷", "snapshot", "istantanea", "instantané")} ${STATIC.as_of} · ${K("버전", "release", "versione", "version")} ${STATIC.release}`;   // a packaged site: a dated snapshot, nothing updates
   if (LIVE[mod]) return ((d.supervisor || {}).state === "running" ? K("모든 작업 진행 중", "All jobs running") : (d.supervisor || {}).state || "") + K(" · 30초마다 갱신", " · updates every 30 s");
   return `${K("분석 기준", "Analysis as of")} ${d.as_of} · ${K("논문", "papers")} ${fmt(d.papers)}`;
 }

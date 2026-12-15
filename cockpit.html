@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>M-SAGE (Microbiome Scientific Architecture and Guided Exploration) · Cockpit · live microbiome research</title>
+<title>M-SAGE (Microbiome Scientific Architecture and Guided Exploration) · Cockpit · microbiome research snapshot</title>
 <link rel="stylesheet" href="assets/cockpit.css?v=038c78a1d9">
 <link rel="stylesheet" href="assets/suite.css?v=ff141726bc">
 <link rel="stylesheet" href="assets/custom.css?v=d39c805e0a">
@@ -29,8 +29,8 @@
 
   <section class="gauges">
     <div class="gauge" data-tip="Human-microbiome papers collected from Europe PMC"><div class="g" id="g-papers"></div><div class="gl">Papers collected<b id="v-papers">-</b><small id="s-papers"></small></div></div>
-    <div class="gauge" data-tip="Unique papers the AI read and checked against the source in the last hour"><div class="g" id="g-read"></div><div class="gl">Papers read by AI / hour<b id="v-read">-</b><small id="s-read"></small></div></div>
-    <div class="gauge" data-tip="Result pages fetched from Europe PMC in the last hour"><div class="g" id="g-collect"></div><div class="gl">Collection / hour<b id="v-collect">-</b><small id="s-collect">1 page = 100 papers</small></div></div>
+    <div class="gauge" data-tip="Papers the AI read and checked against the source text, as counted in this snapshot's knowledge graph"><div class="g" id="g-read"></div><div class="gl">Papers read by AI<b id="v-read">-</b><small id="s-read"></small></div></div>
+    <div class="gauge" style="display:none" data-tip="Result pages fetched from Europe PMC in the last hour"><div class="g" id="g-collect"></div><div class="gl">Collection / hour<b id="v-collect">-</b><small id="s-collect">1 page = 100 papers</small></div></div>
     <div class="gauge" data-tip="AI (Bedrock) spend, always within the approved limit"><div class="g" id="g-cost"></div><div class="gl" id="l-cost">AI cost<b id="v-cost">-</b><small id="s-cost"></small></div></div>
   </section>
 
@@ -56,7 +56,7 @@
   </section>
 
   <section class="panel feed" id="p-feed">
-    <div class="ph"><b>Just-read findings</b><span id="feed-theme">AI summaries checked against the abstract text</span><i class="q" data-tip="Shows each new paper's key result in one sentence. Rotates every 7 s; 'source' opens the paper.">?</i></div>
+    <div class="ph"><b>Findings from the papers read</b><span id="feed-theme">AI summaries checked against the abstract text</span><i class="q" data-tip="Shows a paper's key result in one sentence. Rotates every 7 s; 'source' opens the paper.">?</i></div>
     <div class="ticker" id="ticker"></div>
     <div class="movers" id="movers"></div>
   </section>
@@ -73,7 +73,7 @@
   </section>
 
   <section class="panel backfill" id="p-backfill">
-    <div class="ph"><b>Filling in past papers</b><span id="bf-sub">One cell per month</span><i class="q" data-tip="From 2015 to now we collect a fixed number of papers per month. Green = done, yellow = in progress.">?</i></div>
+    <div class="ph"><b>Filling in past papers</b><span id="bf-sub">One cell per month</span><i class="q" data-tip="A fixed number of papers is collected per month. Green = done, yellow = in progress at the snapshot date.">?</i></div>
     <div class="mgrid" id="mgrid"></div>
     <div class="years" id="years"></div>
   </section>
@@ -122,11 +122,11 @@
   </nav>
 </div>
 <div class="tip" id="tip"></div>
-<script src="data/msage-data.js?v=556fe11e6f"></script>
+<script src="data/msage-data.js?v=5037dc36db"></script>
 <script src="messages.js?v=e7f8571408"></script>
 <script src="assets/echarts.min.js?v=b66b25aeb4" defer></script>
-<script src="assets/cockpit.js?v=942315b2b5" defer></script>
-<script src="assets/suite.js?v=2000c20307" defer></script>
+<script src="assets/cockpit.js?v=358f608e18" defer></script>
+<script src="assets/suite.js?v=db33594003" defer></script>
 <script src="assets/custom.js?v=4f534c3d63" defer></script>
 </body>
 </html>

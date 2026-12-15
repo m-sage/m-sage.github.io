@@ -44,13 +44,13 @@
   var embedded = qs.get("embed") === "1" || qs.get("embed") === "minerva" || (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
   var T = {
     ko: {cockpit: "조종석", story: "한 페이지 이야기", lab: "인사이트 랩", tag: "AI가 읽은 마이크로바이옴 근거",
-         cockpitTip: "실시간 계기판: 지금 무엇이 읽히고 무엇이 떠오르는지", storyTip: "모든 발견을 한 페이지에 쭉", labTip: "지식 그래프 분석: 합의·논쟁·추세·공백"},
+         cockpitTip: "실시간 계기판: 지금 무엇이 읽히고 무엇이 떠오르는지", cockpitTipSnap: "계기판: 무엇을 읽었고 무엇이 떠오르는지", storyTip: "모든 발견을 한 페이지에 쭉", labTip: "지식 그래프 분석: 합의·논쟁·추세·공백"},
     en: {cockpit: "Cockpit", story: "One-page story", lab: "Insight lab", tag: "Microbiome evidence, read by AI",
-         cockpitTip: "Live instruments: what is being read and what is rising", storyTip: "Every finding on one long page", labTip: "Knowledge-graph analysis: consensus, debate, trends, gaps"},
+         cockpitTip: "Live instruments: what is being read and what is rising", cockpitTipSnap: "Instruments: what has been read and what is rising", storyTip: "Every finding on one long page", labTip: "Knowledge-graph analysis: consensus, debate, trends, gaps"},
     it: {cockpit: "Cruscotto", story: "Storia in una pagina", lab: "Laboratorio di analisi", tag: "Evidenze sul microbioma, lette dall'IA",
-         cockpitTip: "Strumenti in tempo reale: cosa si sta leggendo e cosa è in crescita", storyTip: "Tutti i risultati in un'unica lunga pagina", labTip: "Analisi del grafo della conoscenza: consenso, dibattito, tendenze, lacune"},
+         cockpitTip: "Strumenti in tempo reale: cosa si sta leggendo e cosa è in crescita", cockpitTipSnap: "Strumenti: cosa è stato letto e cosa è in crescita", storyTip: "Tutti i risultati in un'unica lunga pagina", labTip: "Analisi del grafo della conoscenza: consenso, dibattito, tendenze, lacune"},
     fr: {cockpit: "Tableau de bord", story: "Récit en une page", lab: "Laboratoire d'analyse", tag: "Les preuves sur le microbiome, lues par l'IA",
-         cockpitTip: "Instruments en direct : ce qui est lu et ce qui monte", storyTip: "Tous les résultats sur une seule longue page", labTip: "Analyse du graphe de connaissances : consensus, débats, tendances, lacunes"}};
+         cockpitTip: "Instruments en direct : ce qui est lu et ce qui monte", cockpitTipSnap: "Instruments : ce qui a été lu et ce qui monte", storyTip: "Tous les résultats sur une seule longue page", labTip: "Analyse du graphe de connaissances : consensus, débats, tendances, lacunes"}};
   /* community wording; {name} and {platform} come from the config */
   var CT = {
     ko: {comm: "커뮤니티", commTip: "{platform}의 {name}에 참여하세요 — 질문하고, 발견을 함께 이야기해요", join: "{platform}에서 {name} 참여하기 →",
@@ -91,7 +91,8 @@
         '<div class="ms-host-side">' + (HOST.side || []).map(function (l) {
           return '<a class="' + (l.pill ? "pill" : "") + (l.strong ? " strong" : "") + '" href="' + esc(l.href) + '">' + esc(l.label) + "</a>"; }).join("") + "</div></div>";
     }
-    var tabs = [["cockpit", ROUTE.cockpit, "◎", t.cockpit, t.cockpitTip], ["story", ROUTE.story, "≡", t.story, t.storyTip],
+    var snapshot = !!(window.MSAGE_STATIC && window.MSAGE_STATIC.public);      // the public website is a dated snapshot: nothing on it is live
+    var tabs = [["cockpit", ROUTE.cockpit, "◎", t.cockpit, snapshot ? t.cockpitTipSnap : t.cockpitTip], ["story", ROUTE.story, "≡", t.story, t.storyTip],
                 ["lab", ROUTE.module + "?m=insights", "✦", t.lab, t.labTip]];
     el.innerHTML = host + '<div class="ms-suite"><a class="ms-brand" href="' + esc(ROUTE.cockpit) + '"><b>' + NAME + '</b><span class="ms-exp">(' + esc(EXPANSION) + ')</span><span class="ms-tag">' + esc(t.tag) + "</span></a>" +
       '<div class="ms-nav"><button type="button" id="ms-omni-btn" class="ms-omni-btn" title="' + esc(omniText("btnTip")) + '"><i aria-hidden="true">🔍</i><span>' + esc(omniText("btn")) + '</span><kbd>⌘K</kbd></button>' +
@@ -492,7 +493,8 @@
       openTab: "M-SAGE 해당 탭 열기 →", minerva: "MINERVA에서 심층 분석 ↗",
       lit: "문헌 합의 · 논쟁", mol: "대사체 · 약물 · 숙주 경로", clin: "임상시험 · FDA 규제",
       peopleCo: "기업 · 핵심 연구자", papers: "랜드마크 · 최신 프리프린트", methods: "분석 도구 · 공개 코호트 DB",
-      disclaimer: "※ 모든 연결은 329,000+편 논문·ClinicalTrials.gov·openFDA·PubChem·ChEMBL·OpenTargets·Reactome·OpenAlex 공개 데이터 자동 집계입니다 (인과·임상 인증 아님).",
+      disclaimer: "※ 모든 연결은 M-SAGE 논문 모음·ClinicalTrials.gov·openFDA·PubChem·ChEMBL·OpenTargets·Reactome·OpenAlex 공개 데이터 자동 집계입니다 (인과·임상 인증 아님).",
+      fdaOk: "FDA 승인", mktStart: "시판 시작일",
       cats: {microbe: "미생물", disease: "질환", metabolite: "대사체", drug: "약물/타겟", trial: "임상시험", company: "기업/FDA", researcher: "연구자", landmark: "랜드마크", preprint: "프리프린트", method: "도구/코호트"}
     },
     en: {
@@ -504,7 +506,8 @@
       openTab: "Open in M-SAGE →", minerva: "Deep-Dive in MINERVA ↗",
       lit: "Literature Consensus & Debate", mol: "Metabolites, Drugs & Host Pathways", clin: "Clinical Trials & openFDA",
       peopleCo: "Companies & Key Researchers", papers: "Landmark Papers & Preprints", methods: "Bioinformatics Tools & Open Cohorts",
-      disclaimer: "Provisional machine-linked view across 329k+ papers, ClinicalTrials.gov, openFDA, PubChem, ChEMBL, Open Targets, Reactome & OpenAlex (not expert-validated).",
+      disclaimer: "Provisional machine-linked view across the M-SAGE paper collection, ClinicalTrials.gov, openFDA, PubChem, ChEMBL, Open Targets, Reactome & OpenAlex (not expert-validated).",
+      fdaOk: "FDA approved", mktStart: "marketing start date",
       cats: {microbe: "Microbe", disease: "Disease", metabolite: "Metabolite", drug: "Drug/Target", trial: "Trial", company: "Company/FDA", researcher: "Researcher", landmark: "Landmark", preprint: "Preprint", method: "Tool/Cohort"}
     },
     it: {
@@ -517,6 +520,7 @@
       lit: "Consenso e dibattito in letteratura", mol: "Metaboliti, farmaci e vie dell'ospite", clin: "Studi clinici e openFDA",
       peopleCo: "Aziende e ricercatori chiave", papers: "Articoli fondamentali e preprint", methods: "Strumenti e coorti aperte",
       disclaimer: "Collegamento automatico provvisorio da fonti pubbliche (non validato da esperti).",
+      fdaOk: "Approvato dalla FDA", mktStart: "inizio commercializzazione",
       cats: {microbe: "Microbo", disease: "Patologia", metabolite: "Metabolita", drug: "Farmaco", trial: "Studio", company: "Azienda/FDA", researcher: "Ricercatore", landmark: "Fondamentale", preprint: "Preprint", method: "Strumento/DB"}
     },
     fr: {
@@ -529,6 +533,7 @@
       lit: "Consensus et débats scientifiques", mol: "Métabolites, médicaments et voies hôtes", clin: "Essais cliniques et openFDA",
       peopleCo: "Entreprises et chercheurs clés", papers: "Articles phares et prépublications", methods: "Outils et cohortes ouvertes",
       disclaimer: "Liaison automatique provisoire à partir de sources publiques (non validée par des experts).",
+      fdaOk: "Approuvé par la FDA", mktStart: "début de commercialisation",
       cats: {microbe: "Microbe", disease: "Maladie", metabolite: "Métabolite", drug: "Médicament", trial: "Essai", company: "Entreprise/FDA", researcher: "Chercheur", landmark: "Phare", preprint: "Prépub.", method: "Outil/Base"}
     }
   };
@@ -545,7 +550,7 @@
     return [D && D.as_of, I && I.as_of, IN && IN.sha256, MO && MO.sha256, PR && PR.sha256, ME && ME.sha256].join("|");
   }
   function buildOmniIndex() {
-    var sig = dataSig();
+    var sig = dataSig() + "|" + lang();      // some result lines carry translated words
     if (omniIdx && omniSig === sig) return omniIdx;
     omniSig = sig;
     var items = [], seen = {};
@@ -592,7 +597,7 @@
       push("trial", t.nct, t.nct + " · " + t.title, t.sponsor + " · " + (t.status || "") + " · " + (t.phase || []).join("/"), t.status === "RECRUITING" ? "RECRUITING" : t.status, (t.modalities || []).join(" ") + " " + (t.diseases || []).join(" "), t.url, t, [t.nct, t.sponsor.split(" ")[0]]);
     });
     (IN.fda_milestones || []).forEach(function (f) {
-      push("company", "fda_" + f.application_or_ndc, f.brand_name + " (" + f.application_or_ndc + ")", "FDA Approved · " + f.sponsor + " · " + f.approval_or_marketing_date, f.route || "FDA BLA", f.generic_name + " " + f.indication_summary, ROUTE.module + "?m=insights#g=clinic&t=clinic", f, [f.brand_name, f.application_or_ndc, f.sponsor]);
+      push("company", "fda_" + f.application_or_ndc, f.brand_name + " (" + f.application_or_ndc + ")", omniText("fdaOk") + " · " + f.sponsor + " · " + omniText("mktStart") + " " + f.approval_or_marketing_date + " (openFDA)", f.route || "FDA BLA", f.generic_name + " " + f.indication_summary, ROUTE.module + "?m=insights#g=clinic&t=clinic", f, [f.brand_name, f.application_or_ndc, f.sponsor]);
     });
     (IN.top_companies || []).forEach(function (c) {
       push("company", c.company_id || c.canonical_name, c.canonical_name, c.country + " · " + c.sector + " · Phase: " + c.ctgov_highest_phase, c.ctgov_active_trials + " active / " + c.corpus_papers + " p", (c.key_interventions || []).map(function (x) { return x.name; }).join(" "), ROUTE.module + "?m=insights#g=clinic&t=clinic", c, [c.canonical_name.split(" ")[0], c.canonical_name]);

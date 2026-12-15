@@ -23,11 +23,15 @@
     var rd = ((tr.Disease || {}).rising || [])[0], rm = ((tr.Method || {}).rising || [])[0];
     var st = (I.trend_dynamics || {}).stage_counts || {}, ag = I.minerva_agreement || {};
     var inst = (D.institutions || [])[0], who = (D.researchers || [])[0];
+    // consensus / contradictions are top-N lists (80 / 60). The totals by the same rule are in pair_index.by_status, when that index is not cut itself.
+    var pix = I.pair_index || {}, tot = pix.capped === false ? pix.by_status || {} : {};
+    var sw = I.signal_watch || {}, watching = (sw.counts || {}).watching;
     return {
       as_of: I.as_of || S.as_of || "", release: S.release || "",
       papers: (I.build || {}).papers_read || (L.readings || {}).unique_read || cnt.papers || 0, collected: D.papers || L.papers || 0,
       known: c ? {taxon: c.taxon, up: c.score > 0, disease: ent("disease", c.disease, c.disease_label), n: c.inc + c.dec,
-                  agreed: (I.consensus || []).length, debated: (I.contradictions || []).length, agree: ag.agree, compared: ag.compared} : null,
+                  agreed: (I.consensus || []).length, debated: (I.contradictions || []).length,
+                  agreedAll: tot.consensus >= (I.consensus || []).length ? tot.consensus : null, debatedAll: tot.contested >= (I.contradictions || []).length ? tot.contested : null, agree: ag.agree, compared: ag.compared} : null,
       rising: {cond: rd ? {e: ent("disease", rd.id, rd.name), g: rd.growth} : null, method: rm ? {e: ent("method", rm.id, rm.name), g: rm.growth} : null,
                accelerating: st.accelerating, cooling: st.cooling},
       fresh: {cards: ((I.discoveries || {}).items || []).length, preprints: (P.items || []).length, days: P.window_days || 30, novel: (I.novel || []).length},
@@ -35,7 +39,7 @@
              fda: k.fda_approved_products, brands: (N.fda_milestones || []).map(function (m) { return m.brand_name; })},
       who: {researchers: cnt.authors, top: who ? {name: who.label, papers: who.citations_known_papers} : null, inst: inst ? {name: inst.name, papers: inst.papers} : null},
       open: {gaps: cnt.edges_gap, next: (I.next || []).slice(0, 4).map(function (n) { return ent("disease", n.disease, n.label); }),
-             signals: ((I.emerging_relations || {}).items || []).length},
+             signals: watching != null ? watching : ((I.emerging_relations || {}).items || []).length},   // the same field as the cockpit tile: signal_watch.counts.watching
       about: {relations: cnt.relations_total, microbes: cnt.Taxon, conditions: cnt.Disease}
     };
   }
@@ -153,7 +157,7 @@
     if (k === "rising") return [f.rising.method && name(f.rising.method.e) + " " + x(f.rising.method.g), f.rising.cond && name(f.rising.cond.e) + " " + x(f.rising.cond.g)].filter(Boolean).join(" · ");
     if (k === "new") return fill(K({en: "{c} discovery cards · {p} new preprints", ko: "발견 카드 {c}장 · 새 프리프린트 {p}편", it: "{c} schede di scoperte · {p} nuovi preprint", fr: "{c} fiches de découvertes · {p} nouvelles prépublications"}),
       {c: fmt(f.fresh.cards), p: fmt(f.fresh.preprints)});
-    if (k === "care") return fill(K({en: "{r} recruiting trials · {f} FDA approvals", ko: "모집 중인 임상시험 {r}건 · FDA 승인 {f}건", it: "{r} studi in arruolamento · {f} approvazioni FDA", fr: "{r} essais qui recrutent · {f} autorisations FDA"}),
+    if (k === "care") return fill(K({en: "{r} recruiting trials listed · {f} FDA approvals", ko: "모집 중인 임상시험 {r}건 수록 · FDA 승인 {f}건", it: "{r} studi in arruolamento elencati · {f} approvazioni FDA", fr: "{r} essais qui recrutent répertoriés · {f} autorisations FDA"}),
       {r: fmt(f.care.recruiting), f: fmt(f.care.fda)});
     if (k === "who") return fill(K({en: "{n} researchers", ko: "연구자 {n}명", it: "{n} ricercatori", fr: "{n} chercheurs"}), {n: fmt(f.who.researchers)}) +
       (f.who.inst ? " · " + fill(K({en: "{i}: {p} papers", ko: "{i} 논문 {p}편", it: "{i}: {p} articoli", fr: "{i} : {p} articles"}), {i: f.who.inst.name, p: fmt(f.who.inst.papers)}) : "");
@@ -167,8 +171,14 @@
       fill(K({en: "Most papers report {t} as {dir} in {d} ({n} evidence sentences).", ko: "대부분의 논문이 {d}에서 {t} 균이 {dir}고 보고합니다 (근거 문장 {n}건).",
               it: "La maggior parte degli studi riporta {t} {dir} in caso di {d} ({n} frasi di evidenza).", fr: "La plupart des études rapportent {t} {dir} en cas de {d} ({n} phrases de preuve)."}),
         {t: b(c.taxon), d: b(mid(name(c.disease))), n: fmt(c.n), dir: K(c.up ? {en: "higher", ko: "더 많다", it: "in aumento", fr: "en hausse"} : {en: "lower", ko: "더 적다", it: "in diminuzione", fr: "en baisse"})}),
-      fill(K({en: "{a} microbe–condition links are reported the same way by many papers; {d} are still debated.", ko: "미생물–질환 관계 {a}개는 많은 논문이 같은 방향으로 보고하고, {d}개는 아직 논쟁 중입니다.",
-              it: "{a} legami microbo–patologia sono riportati allo stesso modo da molti studi; {d} sono ancora dibattuti.", fr: "{a} liens microbe–pathologie sont rapportés de la même façon par de nombreuses études ; {d} font encore débat."}),
+      c.agreedAll != null && c.debatedAll != null ?
+      fill(K({en: "{A} microbe–condition links are reported mostly in the same direction, and {D} are still debated. The {a} strongest and the {d} most debated are listed.",
+              ko: "미생물–질환 관계 {A}개는 대체로 같은 방향으로 보고되고, {D}개는 아직 논쟁 중입니다. 그중 근거가 가장 강한 {a}개와 논쟁이 가장 큰 {d}개를 보여 줍니다.",
+              it: "{A} legami microbo–patologia sono riportati per lo più nella stessa direzione e {D} sono ancora dibattuti. L'elenco mostra i più solidi ({a}) e i più dibattuti ({d}).",
+              fr: "{A} liens microbe–pathologie sont rapportés le plus souvent dans le même sens, et {D} font encore débat. Les {a} plus solides et les {d} plus débattus sont listés."}),
+        {A: b(fmt(c.agreedAll)), D: b(fmt(c.debatedAll)), a: fmt(c.agreed), d: fmt(c.debated)}) :
+      fill(K({en: "The {a} strongest microbe–condition links that papers agree on are listed, and the {d} most debated.", ko: "논문들이 동의하는 미생물–질환 관계 중 근거가 가장 강한 {a}개와, 논쟁이 가장 큰 {d}개를 보여 줍니다.",
+              it: "L'elenco mostra i legami microbo–patologia più solidi su cui gli studi concordano ({a}) e i più dibattuti ({d}).", fr: "Les {a} liens microbe–pathologie les plus solides qui font consensus sont listés, ainsi que les {d} plus débattus."}),
         {a: b(fmt(c.agreed)), d: b(fmt(c.debated))}),
       c.compared ? fill(K({en: "Checked against the MINERVA graph, the direction agrees for {x} of {y} links.", ko: "MINERVA 그래프와 비교하면 {y}개 중 {x}개 관계의 방향이 일치합니다.",
               it: "Rispetto al grafo MINERVA, la direzione coincide per {x} legami su {y}.", fr: "Comparée au graphe MINERVA, la direction concorde pour {x} liens sur {y}."}), {x: b(fmt(c.agree)), y: fmt(c.compared)}) : ""]; }
@@ -183,7 +193,7 @@
               it: "{p} preprint degli ultimi {d} giorni, spiegati con parole semplici (non ancora sottoposti a revisione).", fr: "{p} prépublications des {d} derniers jours, expliquées simplement (pas encore évaluées par des pairs)."}), {p: b(fmt(n.preprints)), d: fmt(n.days)}),
       fill(K({en: "{v} links found here are not yet in the MINERVA graph.", ko: "여기서 찾은 관계 {v}개는 아직 MINERVA 그래프에 없습니다.", it: "{v} legami trovati qui non sono ancora nel grafo MINERVA.", fr: "{v} liens trouvés ici ne figurent pas encore dans le graphe MINERVA."}), {v: b(fmt(n.novel))})]; }
     if (k === "care") { var a = f.care; return [
-      fill(K({en: "{r} clinical trials are recruiting now.", ko: "지금 참여자를 모집 중인 임상시험이 {r}건 있습니다.", it: "{r} studi clinici stanno arruolando partecipanti.", fr: "{r} essais cliniques recrutent actuellement."}), {r: b(fmt(a.recruiting))}),
+      fill(K({en: "{r} recruiting clinical trials are listed.", ko: "참여자를 모집 중인 임상시험 {r}건을 보여 줍니다.", it: "Sono elencati {r} studi clinici in arruolamento.", fr: "{r} essais cliniques qui recrutent sont répertoriés."}), {r: b(fmt(a.recruiting))}),
       fill(K({en: "{t} interventional trials in total; {i} are run by industry, {v} of them active.", ko: "중재 임상시험은 모두 {t}건이며, 그중 {i}건을 기업이 진행하고 {v}건이 진행 중입니다.",
               it: "{t} studi interventistici in totale; {i} promossi dall'industria, di cui {v} attivi.", fr: "{t} essais interventionnels au total ; {i} menés par l'industrie, dont {v} actifs."}), {t: fmt(a.total), i: fmt(a.industry), v: fmt(a.active)}),
       fill(K({en: "{n} microbiome therapies are FDA-approved: {l}.", ko: "FDA가 승인한 마이크로바이옴 치료제는 {n}개입니다: {l}.", it: "{n} terapie del microbioma sono approvate dalla FDA: {l}.", fr: "{n} traitements du microbiome sont approuvés par la FDA : {l}."}),
