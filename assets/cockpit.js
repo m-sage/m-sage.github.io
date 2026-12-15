@@ -190,8 +190,8 @@ function renderPersonas() {
            "Consensus de la littérature, contradictions examinées, tendances d'adoption des outils et prépublications des 30 derniers jours."),
       links: [
         {t: K("지식 그래프 →", "Insight Lab →"), href: labHref("insights#g=highlights&t=disc"), pri: true},
-        {t: K(`도구·DB (${toolCnt || 40})`, `Tools & DBs (${toolCnt || 40})`), href: labHref("insights#g=trends&t=methods")},
-        {t: K(`프리프린트 (${preCnt || "30d"})`, `Preprints (${preCnt || "30d"})`), href: labHref("insights#g=highlights&t=news")}
+        {t: K(`도구·DB (${toolCnt || 40})`, `Tools & DBs (${toolCnt || 40})`, `Strumenti e DB (${toolCnt || 40})`, `Outils et bases (${toolCnt || 40})`), href: labHref("insights#g=trends&t=methods")},
+        {t: K(`프리프린트 (${preCnt || "30일"})`, `Preprints (${preCnt || "30d"})`, `Preprint (${preCnt || "30 g"})`, `Prépublications (${preCnt || "30 j"})`), href: labHref("insights#g=highlights&t=news")}
       ]
     },
     {
@@ -202,7 +202,7 @@ function renderPersonas() {
       links: [
         {t: recCnt ? K(`모집 임상 ${fmt(recCnt)}건 수록 →`, `Recruiting trials: ${fmt(recCnt)} listed →`, `Studi in arruolamento: ${fmt(recCnt)} elencati →`, `Essais qui recrutent : ${fmt(recCnt)} répertoriés →`)
                     : K("모집 임상 →", "Recruiting trials →", "Studi in arruolamento →", "Essais qui recrutent →"), href: labHref("insights#g=clinic&t=clinic"), pri: true},
-        {t: K(`대사체·약물 (${molCnt || 60})`, `Metabolites & Drugs (${molCnt || 60})`), href: labHref("insights#g=evidence&t=mol")},
+        {t: K(`대사체·약물 (${molCnt || 60})`, `Metabolites & Drugs (${molCnt || 60})`, `Metaboliti e farmaci (${molCnt || 60})`, `Métabolites et médicaments (${molCnt || 60})`), href: labHref("insights#g=evidence&t=mol")},
         {t: K("산업 브리프 3종", "3 Deep-Dive Briefs"), href: labHref("insights#g=clinic&t=clinic")}
       ]
     },
@@ -334,8 +334,9 @@ function renderLive(v) {
   const b = v.budget || {};
   lights.push([K("예산", "Budget"), b.daily_used_usd != null && b.daily_used_usd >= b.daily_limit_usd ? "warn" : "ok"]);
   if (vit) { const g = (vit.checks || []).find(c => c.id === "guard"); if (g && g.value) lights.push([K("내장 SSD ", "Internal SSD ") + g.value.free_gb + "GB", g.state]);
-    const sm = vit.summary || {}; lights.push(["@" + K("운영 점검 ", "Ops check ") + (sm.bad ? K("조치 ", "action ") + sm.bad : sm.warn ? K("주의 ", "warn ") + sm.warn : K("정상", "ok")), sm.bad ? "bad" : sm.warn ? "warn" : "ok"]); }
-  $("lights").innerHTML = lights.map(([n, s]) => n.startsWith("@") ? `<a class="light ${s}" href="${ROUTE.story}#s-vitals" style="text-decoration:none"><i></i>${n.slice(1)}</a>` : `<span class="light ${s}"><i></i>${n}</span>`).join("");
+    const sm = vit.summary; if (sm) lights.push(["@" + K("운영 점검 ", "Ops check ") + (sm.bad ? K("조치 ", "action ") + sm.bad : sm.warn ? K("주의 ", "warn ") + sm.warn : K("정상", "ok")), sm.bad ? "bad" : sm.warn ? "warn" : "ok"]); }   // no operations data (the public snapshot): no "Ops check ok" light
+  // the ops light links to the story's #s-vitals section, which only the internal live site has (story.js leaves it out of the public snapshot)
+  $("lights").innerHTML = lights.map(([n, s]) => n.startsWith("@") && !SNAPSHOT ? `<a class="light ${s}" href="${ROUTE.story}#s-vitals" style="text-decoration:none"><i></i>${n.slice(1)}</a>` : `<span class="light ${s}"><i></i>${n.replace(/^@/, "")}</span>`).join("");
   $("fresh").dataset.set = "1";
   if (STATIC) $("fresh").textContent = K("스냅샷 ", "snapshot ") + STATIC.as_of + " · " + K("버전 ", "release ") + STATIC.release; else
   $("fresh").textContent = (sup.state === "running" && slow >= 2 ? K("논문 공급처(Europe PMC) 응답 지연 · 자동 재시도 중", "Europe PMC slow · retrying automatically") : sup.state === "running" ? K("모든 작업 진행 중", "All jobs running") : sup.state === "fresh_regression_required" ? K("새 코드 검증 중 · 곧 재개", "Checking new code · resuming soon") : (sup.state || "")) + K(" · 30초마다 갱신", " · updates every 30 s");
@@ -617,10 +618,10 @@ function renderIndustry() {
   const k = d.kpis;
   const kpis = [
     [K("전체 중재 임상", "Interventional trials"), fmt(k.total_interventional_trials), "ClinicalTrials.gov"],
-    [K("산업체 스폰서 임상", "Industry trials"), fmt(k.industry_sponsored_trials), K(`진행 중 ${fmt(k.active_industry_trials)}`, `${fmt(k.active_industry_trials)} active`)],
+    [K("산업체 스폰서 임상", "Industry trials"), fmt(k.industry_sponsored_trials), K(`진행 중 ${fmt(k.active_industry_trials)}`, `${fmt(k.active_industry_trials)} active`, `${fmt(k.active_industry_trials)} in corso`, `${fmt(k.active_industry_trials)} en cours`)],
     [K("중단·철회 임상", "Terminated / Withdrawn"), fmt(k.terminated_or_withdrawn_trials), K("실패/분기 분석", "Failure radar")],
     [K("추적 기업 수", "Tracked companies"), fmt(k.tracked_companies), "S1–S6"],
-    [K("기업 연구 논문", "Corporate papers"), fmt(k.corporate_papers_total), K(`2023+ ${fmt(k.corporate_papers_2023_plus)}편`, `2023+: ${fmt(k.corporate_papers_2023_plus)}`)],
+    [K("기업 연구 논문", "Corporate papers"), fmt(k.corporate_papers_total), K(`2023+ ${fmt(k.corporate_papers_2023_plus)}편`, `2023+: ${fmt(k.corporate_papers_2023_plus)}`, `dal 2023: ${fmt(k.corporate_papers_2023_plus)}`, `depuis 2023 : ${fmt(k.corporate_papers_2023_plus)}`)],
     [K("FDA 승인 제품", "FDA approvals"), fmt(k.fda_approved_products), K("출처: openFDA", "source: openFDA", "fonte: openFDA", "source : openFDA")],
   ];
   $("ind-kpis").innerHTML = kpis.map(([lbl, val, sub]) =>
@@ -636,7 +637,7 @@ function renderIndustry() {
     tooltip: {trigger: "axis", axisPointer: {type: "shadow"}},
     legend: {top: 0, textStyle: {color: C.muted, fontSize: 11}},
     grid: {left: 44, right: 44, top: 34, bottom: 56},
-    xAxis: {type: "category", data: gaps.map(g => lang === "ko" ? g.label_ko : g.label_en),
+    xAxis: {type: "category", data: gaps.map(g => lang === "ko" ? g.label_ko : nm(g.label_en)),
       axisLabel: {color: C.muted, fontSize: 10, rotate: 28}},
     yAxis: [
       {type: "value", name: K("임상(건)", "Trials"), nameTextStyle: {color: C.dim, fontSize: 10}, axisLabel: {color: C.dim, fontSize: 10}, splitLine: {lineStyle: {color: C.line}}},
@@ -662,7 +663,7 @@ function renderIndustry() {
         const nid = u.split("/").pop();
         return `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(nid)}</a>`;
       }).join("");
-      const warn = c.entity_status && c.entity_status !== "active" ? `<span class="sec-pill warn-pill">restructured</span>` : "";
+      const warn = c.entity_status && c.entity_status !== "active" ? `<span class="sec-pill warn-pill">${esc(K("구조 개편", "restructured", "ristrutturata", "restructurée"))}</span>` : "";
       return `<tr><td class="cname">${esc(c.canonical_name)} ${warn}</td>` +
         `<td><span class="sec-pill">${esc(c.sector.split("_")[0])}</span></td>` +
         `<td>${fmt(c.corpus_papers)} (${fmt(c.recent_2023_papers)})</td>` +
@@ -683,12 +684,14 @@ function renderIndustry() {
       `<a href="${esc(tr.url)}" target="_blank" rel="noopener">minervabio.org ↗</a></div>`).join("") + `</div>` +
     `<div class="ind-cta-bar">` +
       `<a class="ind-cta-btn" href="${esc(labHref("insights#g=clinic&t=clinic"))}">${esc(K(`모집 임상 찾기 (${fmt((d.recruiting_trials || []).length)}건 수록) →`, `Recruiting Trial Finder (${fmt((d.recruiting_trials || []).length)} listed) →`, `Trova studi in arruolamento (${fmt((d.recruiting_trials || []).length)} elencati) →`, `Trouver un essai qui recrute (${fmt((d.recruiting_trials || []).length)} répertoriés) →`))}</a>` +
-      `<a class="ind-cta-btn" href="${esc(labHref("insights#g=clinic&t=clinic"))}">${esc(K(`FDA 규제·딥다이브 브리프 (${fmt((d.deep_dive_briefs || []).length)}) →`, `openFDA & Deep-Dive Briefs (${fmt((d.deep_dive_briefs || []).length)}) →`))}</a>` +
+      `<a class="ind-cta-btn" href="${esc(labHref("insights#g=clinic&t=clinic"))}">${esc(K(`FDA 규제·딥다이브 브리프 (${fmt((d.deep_dive_briefs || []).length)}) →`, `openFDA & Deep-Dive Briefs (${fmt((d.deep_dive_briefs || []).length)}) →`, `openFDA e brief di approfondimento (${fmt((d.deep_dive_briefs || []).length)}) →`, `openFDA et synthèses approfondies (${fmt((d.deep_dive_briefs || []).length)}) →`))}</a>` +
       `<a class="ind-cta-btn" href="${esc(labHref("insights#g=evidence&t=mol"))}">${esc(K("대사체·약물 타겟 보기 →", "Metabolites & Drug Targets →"))}</a>` +
     `</div>`;
   $("ind-note").textContent = K(
     "※ 산업계 임상시험(ClinicalTrials.gov) · 규제 기록(openFDA) · 기업 논문 집계는 자동 매칭된 잠정 결과이며 전문가 과학 검증을 거치지 않았습니다. 개인 이메일은 포함되지 않습니다.",
-    d.scientific_disclaimer || "Machine-aggregated public industry & clinical trial metadata; not expert-validated."
+    d.scientific_disclaimer || "Machine-aggregated public industry & clinical trial metadata; not expert-validated.",
+    "Metadati pubblici su industria e studi clinici, aggregati automaticamente (ClinicalTrials.gov, openFDA, affiliazioni aziendali di Europe PMC/PubMed). Conteggi provvisori, non convalidati da esperti. Non sono un'approvazione clinica o commerciale. Nessuna e-mail personale.",
+    "Métadonnées publiques sur l'industrie et les essais cliniques, agrégées automatiquement (ClinicalTrials.gov, openFDA, affiliations d'entreprise d'Europe PMC/PubMed). Chiffres provisoires, non validés par des experts. Ce n'est pas une recommandation clinique ou commerciale. Aucun e-mail personnel."
   );
 }
 function pollIndustry() { getJSON("/api/site/msage/industry", window.MSAGE_INDUSTRY).then(d => { industryData = d; renderIndustry(); }).catch(() => {}); }
@@ -1183,7 +1186,66 @@ function IT_WORDS() { return {
   "Vitamins": "Vitamine",
   "GABA & neurotransmitters": "GABA e neurotrasmettitori",
   "Branched-chain amino acids": "Aminoacidi a catena ramificata",
-  "Cytokines": "Citochine"
+  "Cytokines": "Citochine",
+  /* quick-start cards, industry panel and tiles (red team 2026-12-14, A8) */
+  "Consensus, Debate, Tools & Preprints": "Consenso, dibattito, strumenti e preprint",
+  "Insight Lab →": "Laboratorio di analisi →",
+  "Trials, Metabolites, FDA & Deep-Dive Briefs": "Studi clinici, metaboliti, FDA e brief",
+  "Recruiting trial finder, openFDA BLA/510(k), metabolite-drug targets & deep-dive evidence briefs.": "Studi in arruolamento, BLA e 510(k) di openFDA, bersagli di metaboliti e farmaci, brief di approfondimento sulle prove.",
+  "3 Deep-Dive Briefs": "3 brief di approfondimento",
+  "Plain-Language Story & Approved Therapies": "Storia in parole semplici e terapie approvate",
+  "Understand key microbiome findings in plain language and inspect FDA approvals & active clinical studies.": "Capire in parole semplici i principali risultati sul microbioma. Vedere le approvazioni FDA e gli studi clinici in corso.",
+  "Read ELI10 Story →": "Leggi la storia ELI10 →",
+  "FDA & Recruiting Trials": "FDA e studi in arruolamento",
+  "Instant Unified Dossier Across All Databases": "Un dossier unico da tutte le banche dati",
+  "Type any microbe, condition, metabolite, drug, NCT ID, or company for one-stop linked evidence.": "Scrivi un microbo, una patologia, un metabolita, un farmaco, un codice NCT o un'azienda. Trovi tutte le prove collegate in una sola schermata.",
+  "Industry & clinical pipeline radar": "Radar dell'industria e della pipeline clinica",
+  "Which diseases pharma and biotech companies are testing treatments for": "Per quali malattie le aziende farmaceutiche e biotech stanno provando delle cure",
+  "ClinicalTrials.gov industry trials, corporate papers, translation gaps & openFDA milestones": "Studi dell'industria su ClinicalTrials.gov, articoli delle aziende, distanza tra ricerca e clinica, tappe openFDA",
+  "industry-radar-1: ClinicalTrials.gov API v2 + Europe PMC corporate affiliations + openFDA drug/NDC records (machine-aggregated)": "industry-radar-1: API v2 di ClinicalTrials.gov + affiliazioni aziendali in Europe PMC + dati openFDA su farmaci/NDC (aggregazione automatica)",
+  "Shows whether company-sponsored microbiome trials are active or stopped.": "Mostra se gli studi sul microbioma pagati dalle aziende sono in corso o fermi.",
+  "Compares academic research volume with active and terminated industry clinical trials across diseases.": "Confronta, per ogni patologia, la quantità di ricerca accademica con gli studi clinici dell'industria in corso e interrotti.",
+  "Automated public metadata aggregation; not expert-validated. No personal contact data included.": "Aggregazione automatica di metadati pubblici, non convalidata da esperti. Nessun dato di contatto personale.",
+  "Corpus frequencies linked to PubChem, ChEMBL, OpenTargets & Reactome": "Frequenze nel corpus collegate a PubChem, ChEMBL, OpenTargets e Reactome",
+  "Newest human microbiome preprints (not yet peer-reviewed)": "I preprint più recenti sul microbioma umano (non ancora revisionati tra pari)",
+  "Recruiting microbiome trials finder, FDA BLAs & 3 Deep-Dive briefs": "Studi sul microbioma in arruolamento, BLA della FDA e 3 brief di approfondimento",
+  "Interventional trials": "Studi interventistici",
+  "Industry trials": "Studi dell'industria",
+  "Terminated / Withdrawn": "Interrotti / ritirati",
+  "Failure radar": "Radar degli insuccessi",
+  "Tracked companies": "Aziende seguite",
+  "Corporate papers": "Articoli delle aziende",
+  "FDA approvals": "Approvazioni FDA",
+  "All Sectors": "Tutti i settori",
+  "S1 Big Pharma": "S1 Big Pharma",
+  "S2 LBP Biotech": "S2 Biotech LBP",
+  "S3 Nutrition": "S3 Nutrizione",
+  "S4 Diagnostics": "S4 Diagnostica",
+  "S5 Korea & Asia": "S5 Corea e Asia",
+  "Trials": "Studi",
+  "Papers(k)": "Articoli (migliaia)",
+  "Active trials": "Studi in corso",
+  "Terminated": "Interrotti",
+  "Academic papers (k)": "Articoli accademici (migliaia)",
+  "Ind": "Ind.",
+  "Company": "Azienda",
+  "Sector": "Settore",
+  "Papers(23+)": "Articoli (dal 2023)",
+  "Trials(Act)": "Studi (in corso)",
+  "Phase": "Fase",
+  "Focus & Links": "Patologie e link",
+  "MINERVA & M-SAGE Industry Participation Tracks": "MINERVA e M-SAGE: percorsi di partecipazione per l'industria",
+  "Metabolites & Drug Targets →": "Metaboliti e bersagli dei farmaci →",
+  "Cancer (Overall)": "Cancro (in generale)",
+  "Colorectal Cancer": "Cancro del colon-retto",
+  "Infectious Disease / CDI": "Malattie infettive / C. difficile",
+  "Diabetes & Metabolic": "Diabete e metabolismo",
+  "IBD / Ulcerative Colitis / Crohn's": "MICI / colite ulcerosa / Crohn",
+  "Liver / MASLD / Cirrhosis": "Fegato / MASLD / cirrosi",
+  "Mood / Anxiety / Depression": "Umore / ansia / depressione",
+  "Asthma & Allergy": "Asma e allergie",
+  "Alzheimer's & Cognitive": "Alzheimer e funzioni cognitive",
+  "Skin (AD / Acne / Psoriasis)": "Pelle (dermatite atopica / acne / psoriasi)"
 }; }
 /* ---- French words (English text -> French), used by K/V/nm when lang is "fr"; same English keys as IT_WORDS ---- */
 function FR_WORDS() { return {
@@ -1500,6 +1562,65 @@ function FR_WORDS() { return {
   "Vitamins": "Vitamines",
   "GABA & neurotransmitters": "GABA et neurotransmetteurs",
   "Branched-chain amino acids": "Acides aminés à chaîne ramifiée",
-  "Cytokines": "Cytokines"
+  "Cytokines": "Cytokines",
+  /* quick-start cards, industry panel and tiles (red team 2026-12-14, A8) */
+  "Consensus, Debate, Tools & Preprints": "Consensus, débats, outils et prépublications",
+  "Insight Lab →": "Laboratoire d'analyse →",
+  "Trials, Metabolites, FDA & Deep-Dive Briefs": "Essais, métabolites, FDA et synthèses",
+  "Recruiting trial finder, openFDA BLA/510(k), metabolite-drug targets & deep-dive evidence briefs.": "Essais qui recrutent, BLA et 510(k) d'openFDA, cibles des métabolites et des médicaments, synthèses approfondies des preuves.",
+  "3 Deep-Dive Briefs": "3 synthèses approfondies",
+  "Plain-Language Story & Approved Therapies": "Récit en mots simples et traitements approuvés",
+  "Understand key microbiome findings in plain language and inspect FDA approvals & active clinical studies.": "Comprendre en mots simples les principaux résultats sur le microbiome. Voir les approbations FDA et les essais cliniques en cours.",
+  "Read ELI10 Story →": "Lire le récit ELI10 →",
+  "FDA & Recruiting Trials": "FDA et essais qui recrutent",
+  "Instant Unified Dossier Across All Databases": "Un dossier unique à partir de toutes les bases",
+  "Type any microbe, condition, metabolite, drug, NCT ID, or company for one-stop linked evidence.": "Saisissez un microbe, une pathologie, un métabolite, un médicament, un numéro NCT ou une entreprise. Toutes les preuves liées s'affichent sur un seul écran.",
+  "Industry & clinical pipeline radar": "Radar de l'industrie et du pipeline clinique",
+  "Which diseases pharma and biotech companies are testing treatments for": "Pour quelles maladies les entreprises pharmaceutiques et biotech testent des traitements",
+  "ClinicalTrials.gov industry trials, corporate papers, translation gaps & openFDA milestones": "Essais de l'industrie sur ClinicalTrials.gov, articles d'entreprises, écart entre recherche et clinique, étapes openFDA",
+  "industry-radar-1: ClinicalTrials.gov API v2 + Europe PMC corporate affiliations + openFDA drug/NDC records (machine-aggregated)": "industry-radar-1 : API v2 de ClinicalTrials.gov + affiliations d'entreprise dans Europe PMC + données openFDA médicaments/NDC (agrégation automatique)",
+  "Shows whether company-sponsored microbiome trials are active or stopped.": "Montre si les essais sur le microbiome financés par des entreprises sont en cours ou arrêtés.",
+  "Compares academic research volume with active and terminated industry clinical trials across diseases.": "Compare, pour chaque pathologie, le volume de recherche académique avec les essais cliniques de l'industrie en cours et arrêtés.",
+  "Automated public metadata aggregation; not expert-validated. No personal contact data included.": "Agrégation automatique de métadonnées publiques, non validée par des experts. Aucune donnée de contact personnelle.",
+  "Corpus frequencies linked to PubChem, ChEMBL, OpenTargets & Reactome": "Fréquences dans le corpus reliées à PubChem, ChEMBL, OpenTargets et Reactome",
+  "Newest human microbiome preprints (not yet peer-reviewed)": "Les prépublications les plus récentes sur le microbiome humain (pas encore évaluées par les pairs)",
+  "Recruiting microbiome trials finder, FDA BLAs & 3 Deep-Dive briefs": "Essais sur le microbiome qui recrutent, BLA de la FDA et 3 synthèses approfondies",
+  "Interventional trials": "Essais interventionnels",
+  "Industry trials": "Essais de l'industrie",
+  "Terminated / Withdrawn": "Arrêtés / retirés",
+  "Failure radar": "Radar des échecs",
+  "Tracked companies": "Entreprises suivies",
+  "Corporate papers": "Articles d'entreprises",
+  "FDA approvals": "Approbations FDA",
+  "All Sectors": "Tous les secteurs",
+  "S1 Big Pharma": "S1 Big Pharma",
+  "S2 LBP Biotech": "S2 Biotech LBP",
+  "S3 Nutrition": "S3 Nutrition",
+  "S4 Diagnostics": "S4 Diagnostic",
+  "S5 Korea & Asia": "S5 Corée et Asie",
+  "Trials": "Essais",
+  "Papers(k)": "Articles (milliers)",
+  "Active trials": "Essais en cours",
+  "Terminated": "Arrêtés",
+  "Academic papers (k)": "Articles académiques (milliers)",
+  "Ind": "Ind.",
+  "Company": "Entreprise",
+  "Sector": "Secteur",
+  "Papers(23+)": "Articles (depuis 2023)",
+  "Trials(Act)": "Essais (en cours)",
+  "Phase": "Phase",
+  "Focus & Links": "Pathologies et liens",
+  "MINERVA & M-SAGE Industry Participation Tracks": "MINERVA et M-SAGE : parcours de participation pour l'industrie",
+  "Metabolites & Drug Targets →": "Métabolites et cibles des médicaments →",
+  "Cancer (Overall)": "Cancer (en général)",
+  "Colorectal Cancer": "Cancer colorectal",
+  "Infectious Disease / CDI": "Maladies infectieuses / C. difficile",
+  "Diabetes & Metabolic": "Diabète et métabolisme",
+  "IBD / Ulcerative Colitis / Crohn's": "MICI / rectocolite hémorragique / Crohn",
+  "Liver / MASLD / Cirrhosis": "Foie / MASLD / cirrhose",
+  "Mood / Anxiety / Depression": "Humeur / anxiété / dépression",
+  "Asthma & Allergy": "Asthme et allergies",
+  "Alzheimer's & Cognitive": "Alzheimer et fonctions cognitives",
+  "Skin (AD / Acne / Psoriasis)": "Peau (dermatite atopique / acné / psoriasis)"
 }; }
 })();

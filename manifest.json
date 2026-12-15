@@ -15,12 +15,16 @@
  },
  "papers_in_graph": 318038,
  "files": {
+  "404.html": {
+   "sha256": "9caeaafb6faa4d0c2015407c46882e162bde9babe2abd35b82963b32caa34edc",
+   "bytes": 3380
+  },
   "README.md": {
-   "sha256": "2cf9694697362658c7b1cc9c479f50089b18873ac202267e195b9db973d32a23",
-   "bytes": 2022
+   "sha256": "704314bf76f8aab7ab73a4ba6500e4af31f0b71d13cb862bb2694219d0ed80c3",
+   "bytes": 2610
   },
   "all.html": {
-   "sha256": "4b20bed426afaf4b7da4405dfd07af117cee3b64c907aef21e6b8dc85352a9d9",
+   "sha256": "f76eb56490da2c753674ccd4eeb5a1ce0d80ffdddea661e938cb02c9b3ecab2d",
    "bytes": 1317
   },
   "assets/cockpit.css": {
@@ -28,12 +32,12 @@
    "bytes": 23344
   },
   "assets/cockpit.js": {
-   "sha256": "358f608e18361c717de332adcf9d932b2fb864e7661cc9db20209757346ee534",
-   "bytes": 152375
+   "sha256": "d75980d7ee2de8b38964cbd19f05b37ff6a2ff2864ce58c46f29c4dd8d7989a4",
+   "bytes": 163883
   },
   "assets/custom.css": {
-   "sha256": "d39c805e0a5e4f0b92c20f9013bbd702c0e5a9d4528bbeb99b7605e31ea9ad80",
-   "bytes": 114574
+   "sha256": "c34577181d8aeb8240c80e60fb8eea0c411de658a7b64f5a39e6c888657561b7",
+   "bytes": 116265
   },
   "assets/custom.js": {
    "sha256": "4f534c3d639c5b5ba6b57f04a4eebbbfa637a7ac636cec6b08d7af0ab116378d",
@@ -88,19 +92,19 @@
    "bytes": 22138
   },
   "assets/suite.js": {
-   "sha256": "db33594003d09d6c65dcaa7bd25f58f1af278e1e916ed05b60c1ce6688208f07",
-   "bytes": 80791
+   "sha256": "0c4f4904c691ebc88d3634995b9c2182e5600554da8199678953c0962473ce29",
+   "bytes": 87334
   },
   "cockpit.html": {
-   "sha256": "11e2476ad120858f3db44e05e1fbfd099d2977db40475c5edfd0d1ace4a4d94e",
+   "sha256": "2c557d777c091a6c0107a2d7bd501985f941f628a638cebe070e1dafa04bcf48",
    "bytes": 9292
   },
   "data/msage-data.js": {
-   "sha256": "5037dc36db7c493ee3d398a85e5e081e13b5287b4a47518c8712275efc739e59",
-   "bytes": 7497466
+   "sha256": "29b31d46e1fa7669cee4ef8b460d5dcedb491ba4c0b1909967018c6b771dbf63",
+   "bytes": 7496553
   },
   "index.html": {
-   "sha256": "9a9d698c8a58bad6be415eae965cd4bbd6b5f9f36aa733e5ae3e1b6a36e27e5e",
+   "sha256": "b67f1f4a452aa6c281647d56964dc3c25907b10daa97d915c7f5f7ac50fb9ad9",
    "bytes": 1302
   },
   "messages.js": {
@@ -108,21 +112,21 @@
    "bytes": 1226
   },
   "module.html": {
-   "sha256": "b352e307d755aa4e1ba6ae4ba02f092b4848d7491c0fe775158f0d5f2e012992",
+   "sha256": "94093910f5b34773bbdf9a2df7c2539b3557298440e7abd195bc2e89dc6d3b9d",
    "bytes": 2220
   },
   "story.html": {
-   "sha256": "942019ae30425e7f08425f5270fb6306b67f57fa58224ac2d9cc093fd050c788",
+   "sha256": "01b08a5d418be0ef3ed7838ba1421e73a5e0964c2024acb9fcebbaf28f71b500",
    "bytes": 2631
   },
   "topic.html": {
-   "sha256": "f87cddf008c9af104f003ddcc2793131cc54631c403e55fd319239c2395e5db4",
+   "sha256": "b72412ecc94dfc40f82425faee28cb124a69940406e2c30c72ed27f314803441",
    "bytes": 1303
   }
  },
- "total_bytes": 10827214,
+ "total_bytes": 10850011,
  "post_build_fixes": [
-  "retractions: removed 1 list entry for retracted PMID 42236981 (rule: tools/apply_retractions.py)",
-  "stories: removed 5 stories whose headline is not supported by its own facts: deep:signature:Bacteroides, deep:signature:Escherichia, deep:signature:Prevotella, deep:signature:Proteobacteria, deep:signature:Streptococcus (rule: tools/apply_story_rules.py)"
+  "stories: removed 5 stories whose headline is not supported by its own facts: deep:signature:Bacteroides, deep:signature:Escherichia, deep:signature:Prevotella, deep:signature:Proteobacteria, deep:signature:Streptococcus (rule: tools/apply_story_rules.py)",
+  "retractions: removed 1 list entry for retracted PMID 36904201 (rule: tools/apply_retractions.py); earlier run: removed 3 list entries for retracted PMID 32214244, 37903834, 39117852; by title marker: 32214244, 37903834, 39117852 (rule: tools/apply_retractions.py); earlier run: removed 1 list entry for retracted PMID 42236981 (rule: tools/apply_retractions.py)"
  ]
 }

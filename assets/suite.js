@@ -494,7 +494,7 @@
       lit: "문헌 합의 · 논쟁", mol: "대사체 · 약물 · 숙주 경로", clin: "임상시험 · FDA 규제",
       peopleCo: "기업 · 핵심 연구자", papers: "랜드마크 · 최신 프리프린트", methods: "분석 도구 · 공개 코호트 DB",
       disclaimer: "※ 모든 연결은 M-SAGE 논문 모음·ClinicalTrials.gov·openFDA·PubChem·ChEMBL·OpenTargets·Reactome·OpenAlex 공개 데이터 자동 집계입니다 (인과·임상 인증 아님).",
-      fdaOk: "FDA 승인", mktStart: "시판 시작일",
+      fdaOk: "FDA 승인", mktStart: "시판 시작일", nPapers: "편", linked: "연결된 질환", noLink: "보고가 충분한 연결은 아직 없습니다",
       cats: {microbe: "미생물", disease: "질환", metabolite: "대사체", drug: "약물/타겟", trial: "임상시험", company: "기업/FDA", researcher: "연구자", landmark: "랜드마크", preprint: "프리프린트", method: "도구/코호트"}
     },
     en: {
@@ -507,7 +507,7 @@
       lit: "Literature Consensus & Debate", mol: "Metabolites, Drugs & Host Pathways", clin: "Clinical Trials & openFDA",
       peopleCo: "Companies & Key Researchers", papers: "Landmark Papers & Preprints", methods: "Bioinformatics Tools & Open Cohorts",
       disclaimer: "Provisional machine-linked view across the M-SAGE paper collection, ClinicalTrials.gov, openFDA, PubChem, ChEMBL, Open Targets, Reactome & OpenAlex (not expert-validated).",
-      fdaOk: "FDA approved", mktStart: "marketing start date",
+      fdaOk: "FDA approved", mktStart: "marketing start date", nPapers: "papers", linked: "linked conditions", noLink: "no link with enough reports yet",
       cats: {microbe: "Microbe", disease: "Disease", metabolite: "Metabolite", drug: "Drug/Target", trial: "Trial", company: "Company/FDA", researcher: "Researcher", landmark: "Landmark", preprint: "Preprint", method: "Tool/Cohort"}
     },
     it: {
@@ -520,7 +520,7 @@
       lit: "Consenso e dibattito in letteratura", mol: "Metaboliti, farmaci e vie dell'ospite", clin: "Studi clinici e openFDA",
       peopleCo: "Aziende e ricercatori chiave", papers: "Articoli fondamentali e preprint", methods: "Strumenti e coorti aperte",
       disclaimer: "Collegamento automatico provvisorio da fonti pubbliche (non validato da esperti).",
-      fdaOk: "Approvato dalla FDA", mktStart: "inizio commercializzazione",
+      fdaOk: "Approvato dalla FDA", mktStart: "inizio commercializzazione", nPapers: "articoli", linked: "patologie collegate", noLink: "per ora nessun legame con abbastanza dati",
       cats: {microbe: "Microbo", disease: "Patologia", metabolite: "Metabolita", drug: "Farmaco", trial: "Studio", company: "Azienda/FDA", researcher: "Ricercatore", landmark: "Fondamentale", preprint: "Preprint", method: "Strumento/DB"}
     },
     fr: {
@@ -533,7 +533,7 @@
       lit: "Consensus et débats scientifiques", mol: "Métabolites, médicaments et voies hôtes", clin: "Essais cliniques et openFDA",
       peopleCo: "Entreprises et chercheurs clés", papers: "Articles phares et prépublications", methods: "Outils et cohortes ouvertes",
       disclaimer: "Liaison automatique provisoire à partir de sources publiques (non validée par des experts).",
-      fdaOk: "Approuvé par la FDA", mktStart: "début de commercialisation",
+      fdaOk: "Approuvé par la FDA", mktStart: "début de commercialisation", nPapers: "articles", linked: "pathologies liées", noLink: "pas encore de lien avec assez de données",
       cats: {microbe: "Microbe", disease: "Maladie", metabolite: "Métabolite", drug: "Médicament", trial: "Essai", company: "Entreprise/FDA", researcher: "Chercheur", landmark: "Phare", preprint: "Prépub.", method: "Outil/Base"}
     }
   };
@@ -543,23 +543,65 @@
     preprint: "#fcd34d", method: "#c084fc"
   };
   function omniText(k) { var o = OT[lang()] || OT.en; return o[k] != null ? o[k] : OT.en[k]; }
-  var omniIdx = null, omniSig = "";
+  function omniNum(n) { return Number(n || 0).toLocaleString({ko: "ko-KR", it: "it-IT", fr: "fr-FR"}[lang()] || "en-US"); }
+  function omniPapers(n) { return omniNum(n) + (lang() === "ko" ? "" : " ") + omniText("nPapers"); }      // "3,753 papers" · "3,753편"
+  function capFirst(t) { t = String(t || ""); return t.charAt(0).toUpperCase() + t.slice(1); }
+  /* Microbes and conditions of the knowledge graph, for the search (red team 2026-12-14, D1). Until then microbes came only from
+     the top-80 agreed links (40 names: no Akkermansia) and conditions from the 17 topic groups, which have Korean names only (no
+     gout; Korean in the English results). Now: every condition the graph knows (labels_en.disease, trend_dynamics) and every
+     microbe with a trend line or a microbe-condition link (pair_index; the consensus list when there is no pair index), with names
+     in the page language (Italian/French from MSAGE_MAP.words, like the entrance). Other names the data has for a condition
+     (the industry table, the MINERVA query terms) let "ulcerative colitis" find IBD. */
+  function omniGraph(I, D, IN) {
+    var EN = (I.labels_en || {}).disease || {}, PX = I.pair_index || {}, F = PX.fields || [], W = (window.MSAGE_MAP || {}).words || {};
+    var dz = {}, mb = {};
+    function dzOf(id) { return dz[id] || (dz[id] = {id: id, ko: "", en: EN[id] || "", papers: 0, links: [], alias: []}); }
+    function mbOf(tx) { return mb[tx] || (mb[tx] = {taxon: tx, papers: 0, links: []}); }
+    Object.keys(EN).forEach(dzOf);
+    ((I.trend_dynamics || {}).items || []).forEach(function (t) {
+      if (!t || !t.key) return;
+      if (t.category === "Disease") { var d = dzOf(t.key); d.ko = d.ko || t.label || ""; d.en = d.en || t.label_en || ""; d.papers = t.papers || 0; }
+      else if (t.category === "Taxon") mbOf(t.key).papers = t.papers || 0;
+    });
+    function link(tx, ds, st, inc, dec, papers) { var l = {taxon: tx, disease: ds, status: st, inc: inc || 0, dec: dec || 0, papers: papers || 0}; mbOf(tx).links.push(l); dzOf(ds).links.push(l); }
+    var pairs = PX.pairs || {}, keys = Object.keys(pairs), at = function (n) { return F.indexOf(n); };
+    if (keys.length && at("increase") >= 0 && at("decrease") >= 0) keys.forEach(function (k) {
+      var i = k.lastIndexOf("|"), v = pairs[k] || []; if (i < 1) return;
+      link(k.slice(0, i), k.slice(i + 1), (PX.status_codes || {})[v[at("status")]] || "", v[at("increase")], v[at("decrease")], v[at("papers")]);
+    });
+    else (I.consensus || []).forEach(function (c) { if (c && c.taxon && c.disease) link(c.taxon, c.disease, "consensus", c.inc, c.dec, c.papers); });
+    (I.consensus || []).concat(I.contradictions || []).forEach(function (c) { if (c && c.disease && c.disease_label && dz[c.disease]) dz[c.disease].ko = dz[c.disease].ko || c.disease_label; });
+    function also(id, text) { if (dz[id] && text) String(text).split(/\s+\/\s+|\s*·\s*/).forEach(function (a) { a = a.replace(/^=/, "").replace(/\s*\(.*\)\s*$/, "").trim(); if (a) dz[id].alias.push(a); }); }
+    (D.diseases || []).forEach(function (g) { if (g) also(g.id, g.label); });
+    (IN.translation_gap_matrix || []).forEach(function (g) { if (g) { also(g.id, g.label_en); also(g.id, g.label_ko); } });
+    var mt = ((D.minerva || {}).metabolites || {}).diseases || {};
+    Object.keys(mt).forEach(function (id) { ((mt[id] || {}).terms || []).forEach(function (t) { also(id, t); }); });
+    function byVotes(a, b) { return (b.inc + b.dec) - (a.inc + a.dec); }
+    Object.keys(dz).forEach(function (id) { dz[id].links.sort(byVotes); });
+    Object.keys(mb).forEach(function (tx) { mb[tx].links.sort(byVotes); });
+    function names(id) { var d = dz[id] || {}, en = capFirst(d.en || id); return {en: en, ko: d.ko || "", it: (W.it || {})[en] || "", fr: (W.fr || {})[en] || ""}; }
+    function name(id) { var n = names(id), l = lang(); return l === "ko" ? (n.ko || n.en) : (l === "it" || l === "fr") ? (n[l] || n.en) : n.en; }
+    function byPapers(a, b) { return (b.papers - a.papers) || (b.links.length - a.links.length); }
+    return {conditions: Object.keys(dz).map(function (k) { return dz[k]; }).sort(byPapers), microbes: Object.keys(mb).map(function (k) { return mb[k]; }).sort(byPapers), name: name, names: names};
+  }
+  var omniIdx = null, omniSig = "", omniName = function (id) { return id; };
   function dataSig() {
     var D = window.MSAGE_DATA, I = window.MSAGE_INSIGHTS, IN = window.MSAGE_INDUSTRY,
         MO = window.MSAGE_MOLECULAR, PR = window.MSAGE_PREPRINTS, ME = window.MSAGE_METHODS;
-    return [D && D.as_of, I && I.as_of, IN && IN.sha256, MO && MO.sha256, PR && PR.sha256, ME && ME.sha256].join("|");
+    return [D && D.as_of, I && I.as_of, IN && IN.sha256, MO && MO.sha256, PR && PR.sha256, ME && ME.sha256, window.MSAGE_MAP ? "map" : ""].join("|");   // map.js (Italian/French names) may arrive later
   }
   function buildOmniIndex() {
     var sig = dataSig() + "|" + lang();      // some result lines carry translated words
     if (omniIdx && omniSig === sig) return omniIdx;
     omniSig = sig;
     var items = [], seen = {};
-    function push(cat, id, title, sub, stat, searchExtra, href, raw, tokens) {
+    function push(cat, id, title, sub, stat, searchExtra, href, raw, tokens, alias, phrases) {
       var k = cat + ":" + id;
       if (seen[k]) return;
       seen[k] = true;
-      var blob = [title, sub, searchExtra, (tokens || []).join(" ")].join(" ").toLowerCase();
-      items.push({cat: cat, id: id, title: title, sub: sub || "", stat: stat || "", href: href || "", blob: blob, raw: raw || {}, tokens: tokens || [title]});
+      var blob = [title, sub, searchExtra, (tokens || []).join(" "), (alias || []).join(" ")].join(" ").toLowerCase();
+      items.push({cat: cat, id: id, title: title, sub: sub || "", stat: stat || "", href: href || "", blob: blob, raw: raw || {}, tokens: tokens || [title],
+        alias: (alias || []).map(function (a) { return String(a).toLowerCase(); }), phrases: phrases || null});
     }
     var I = SUITE.insights || window.MSAGE_INSIGHTS || {};
     var D = window.MSAGE_DATA || {};
@@ -568,27 +610,29 @@
     var PR = window.MSAGE_PREPRINTS || {};
     var ME = window.MSAGE_METHODS || {};
 
-    var microbeCounts = {};
-    (I.consensus || []).forEach(function (c) {
-      if (!c || !c.taxon) return;
-      microbeCounts[c.taxon] = (microbeCounts[c.taxon] || 0) + (c.papers || 0);
+    var G = omniGraph(I, D, IN);
+    omniName = G.name;
+    G.microbes.forEach(function (m) {
+      var ex = m.links.slice(0, 3).map(function (l) { return G.name(l.disease); }).join(", ");
+      var stat = m.papers ? omniPapers(m.papers) : (m.links.length ? omniNum(m.links.length) + " " + omniText("linked") : "");
+      push("microbe", m.taxon, m.taxon, ex || omniText("noLink"), stat, "", ROUTE.module + "?m=insights#g=evidence&t=consensus", {taxon: m.taxon, links: m.links}, [m.taxon, m.taxon.split(" ")[0]]);
     });
-    Object.keys(microbeCounts).sort(function (a, b) { return microbeCounts[b] - microbeCounts[a]; }).slice(0, 120).forEach(function (tx) {
-      var ex = (I.consensus || []).filter(function (c) { return c.taxon === tx; }).slice(0, 3).map(function (c) { return c.disease_label || c.disease; }).join(", ");
-      push("microbe", tx, tx, ex, microbeCounts[tx] + " papers", ex, ROUTE.module + "?m=insights#g=evidence&t=consensus", {taxon: tx}, [tx, tx.split(" ")[0]]);
-    });
-    (D.diseases || []).forEach(function (d) {
-      if (!d || !d.id) return;
-      var ttl = lang() === "ko" ? (d.label || d.name || d.id) : (d.name || d.label || d.id);
-      push("disease", d.id, ttl, [d.id, d.label, d.name].filter(Boolean).join(" · "), (d.papers || 0).toLocaleString() + " papers", d.label + " " + (d.name || ""), ROUTE.module + "?m=insights#g=clinic&t=clinic", d, [d.id, d.name || "", d.label || ""]);
+    G.conditions.forEach(function (d) {
+      var n = G.names(d.id), ttl = G.name(d.id), all = [n.en, n.ko, n.it, n.fr, d.id].concat(d.alias).filter(Boolean);
+      var ex = d.links.slice(0, 3).map(function (l) { return l.taxon; }).join(", ");
+      // phrases for the related cards: whole names, not single words ("type 2 diabetes", not "type")
+      var phr = [];
+      [n.en, n.ko].concat(d.alias).forEach(function (a) { String(a || "").toLowerCase().replace(/\s*\(.*\)\s*$/, "").split("/").forEach(function (x, i, parts) { x = x.trim();
+        if (x.length >= (parts.length > 1 ? 5 : 3) && phr.indexOf(x) < 0) phr.push(x); }); });
+      push("disease", d.id, ttl, ex || omniText("noLink"), d.papers ? omniPapers(d.papers) : "", "", ROUTE.module + "?m=insights#g=clinic&t=clinic", {disease: d.id, links: d.links}, [ttl], all, phr);
     });
     (MO.metabolites || []).forEach(function (m) {
       var ttl = lang() === "ko" && m.label_ko ? m.name + " (" + m.label_ko + ")" : m.name;
-      push("metabolite", m.id, ttl, m.class + (m.pubchem_cid ? " · CID " + m.pubchem_cid : ""), (m.papers_total || 0).toLocaleString() + " papers", m.label_ko + " " + (m.formula || ""), ROUTE.module + "?m=insights#g=evidence&t=mol", m, [m.name.split(" (")[0], m.id.replace(/_/g, " ")]);
+      push("metabolite", m.id, ttl, m.class + (m.pubchem_cid ? " · CID " + m.pubchem_cid : ""), omniPapers(m.papers_total), m.label_ko + " " + (m.formula || ""), ROUTE.module + "?m=insights#g=evidence&t=mol", m, [m.name.split(" (")[0], m.id.replace(/_/g, " ")]);
     });
     (MO.drugs || []).forEach(function (dr) {
       var ttl = lang() === "ko" && dr.label_ko ? dr.name + " (" + dr.label_ko + ")" : dr.name;
-      push("drug", dr.id, ttl, dr.class + (dr.chembl_id ? " · " + dr.chembl_id : ""), (dr.papers_total || 0).toLocaleString() + " papers", dr.label_ko + " " + (dr.mechanisms || []).join(" "), ROUTE.module + "?m=insights#g=evidence&t=mol", dr, [dr.name.split(" (")[0]]);
+      push("drug", dr.id, ttl, dr.class + (dr.chembl_id ? " · " + dr.chembl_id : ""), omniPapers(dr.papers_total), dr.label_ko + " " + (dr.mechanisms || []).join(" "), ROUTE.module + "?m=insights#g=evidence&t=mol", dr, [dr.name.split(" (")[0]]);
     });
     (MO.host_receptors || []).forEach(function (hr) {
       push("drug", "rec_" + hr.symbol, hr.symbol + " — " + hr.name, "Host receptor · Ligands: " + hr.microbial_ligands, (hr.associated_diseases_count || 0) + " OT diseases", hr.microbial_ligands + " " + (hr.ensembl_id || ""), ROUTE.module + "?m=insights#g=evidence&t=mol", hr, [hr.symbol, hr.microbial_ligands.split(",")[0]]);
@@ -603,21 +647,24 @@
       push("company", c.company_id || c.canonical_name, c.canonical_name, c.country + " · " + c.sector + " · Phase: " + c.ctgov_highest_phase, c.ctgov_active_trials + " active / " + c.corpus_papers + " p", (c.key_interventions || []).map(function (x) { return x.name; }).join(" "), ROUTE.module + "?m=insights#g=clinic&t=clinic", c, [c.canonical_name.split(" ")[0], c.canonical_name]);
     });
     (D.researchers || []).slice(0, 80).forEach(function (r) {
-      if (!r || !r.name) return;
-      push("researcher", r.id || r.name, r.name, (r.institution || "") + (r.country ? " · " + r.country : ""), (r.papers || 0) + " papers", r.institution || "", ROUTE.module + "?m=people", r, [r.name]);
+      var nm = r && (r.name || r.label);                    // the data file calls it "label"
+      if (!nm) return;
+      push("researcher", r.id || nm, nm, (r.institution || "") + (r.country ? " · " + r.country : ""), omniPapers(r.papers), r.institution || "", ROUTE.module + "?m=people", r, [nm], null, [nm.toLowerCase()]);
     });
-    (((I.salient_papers || {}).papers) || ((I.salient_papers || {}).items) || []).slice(0, 80).forEach(function (p) {
-      if (!p || !p.title) return;
-      push("landmark", p.pmid || p.id || p.title, p.title, (p.journal || "") + (p.year ? " (" + p.year + ")" : "") + (p.pmid ? " · PMID " + p.pmid : ""), (p.citations ? p.citations.toLocaleString() + " cites" : "Landmark"), p.role || "", ROUTE.module + "?m=insights#g=highlights&t=landmark", p, [p.pmid || "", p.title.split(" ").slice(0, 3).join(" ")]);
+    (((I.salient_papers || {}).papers) || ((I.salient_papers || {}).items) || []).slice(0, 80).forEach(function (it) {
+      var p = it && (it.work || it);                        // the data file keeps the paper under "work"
+      if (!p || !p.title || it.retracted === true) return;  // a retracted landmark is shown only on its own tab, with its warning
+      var pm = typeof p.pmid === "string" || typeof p.pmid === "number" ? String(p.pmid) : "";
+      push("landmark", pm || p.oa_id || p.id || p.title, p.title, (p.source || p.journal || "") + (p.year ? " (" + p.year + ")" : "") + (pm ? " · PMID " + pm : ""), omniText("cats").landmark, it.primary_type || p.role || "", ROUTE.module + "?m=insights#g=highlights&t=landmark", p, [pm, p.title.split(" ").slice(0, 3).join(" ")], null, [p.title.toLowerCase()].concat(pm ? [pm] : []));
     });
     (PR.items || []).forEach(function (pr) {
       push("preprint", pr.doi || pr.title, pr.title, pr.server + " · " + pr.date + " · " + (pr.matched_topics || []).join(", "), "PREPRINT", pr.abstract_snippet || "", ROUTE.module + "?m=insights#g=highlights&t=news", pr, [pr.doi || "", pr.server]);
     });
     (ME.tools || []).forEach(function (tl) {
-      push("method", "tool_" + tl.id, tl.name, tl.category + " · " + (tl.landmark_year || "") + " · Citations: " + ((tl.openalex_citations || 0).toLocaleString()), (tl.papers_total || 0).toLocaleString() + " papers", tl.label_ko + " " + (tl.canonical_doi || ""), ROUTE.module + "?m=insights#g=trends&t=methods", tl, [tl.name.split(" ")[0], tl.id]);
+      push("method", "tool_" + tl.id, tl.name, tl.category + " · " + (tl.landmark_year || "") + " · Citations: " + ((tl.openalex_citations || 0).toLocaleString()), omniPapers(tl.papers_total), tl.label_ko + " " + (tl.canonical_doi || ""), ROUTE.module + "?m=insights#g=trends&t=methods", tl, [tl.name.split(" ")[0], tl.id]);
     });
     (ME.resources || []).forEach(function (rs) {
-      push("method", "res_" + rs.id, rs.name, "Open Resource · " + rs.category + " · Citations: " + ((rs.openalex_citations || 0).toLocaleString()), (rs.papers_total || 0).toLocaleString() + " papers", rs.label_ko + " " + (rs.canonical_doi || ""), ROUTE.module + "?m=insights#g=trends&t=methods", rs, [rs.name.split(" ")[0], rs.id]);
+      push("method", "res_" + rs.id, rs.name, "Open Resource · " + rs.category + " · Citations: " + ((rs.openalex_citations || 0).toLocaleString()), omniPapers(rs.papers_total), rs.label_ko + " " + (rs.canonical_doi || ""), ROUTE.module + "?m=insights#g=trends&t=methods", rs, [rs.name.split(" ")[0], rs.id]);
     });
     omniIdx = items;
     return items;
@@ -676,7 +723,11 @@
         var ok = true;
         for (var j = 0; j < terms.length; j++) { if (it.blob.indexOf(terms[j]) < 0) { ok = false; break; } }
         if (!ok) continue;
-        var sc = it.title.toLowerCase().indexOf(q) === 0 ? 100 : (it.title.toLowerCase().indexOf(terms[0]) >= 0 ? 50 : 10);
+        var tl = it.title.toLowerCase(), sc = tl.indexOf(q) === 0 ? 100 : 0;
+        for (var a = 0; !sc && a < (it.alias || []).length; a++) { if (it.alias[a] === q) sc = 90; }
+        for (a = 0; !sc && a < (it.alias || []).length; a++) { if (it.alias[a].indexOf(q) === 0) sc = 60; }
+        for (a = 0; !sc && a < (it.alias || []).length; a++) { if (it.alias[a].indexOf(q) > 0) sc = 55; }      // "colitis" -> IBD (also called ulcerative colitis)
+        if (!sc) sc = tl.indexOf(terms[0]) >= 0 ? 50 : 10;
         out.push({item: it, score: sc});
       }
     }
@@ -698,6 +749,7 @@
         if (w.length >= 3 && ["the", "and", "for", "with", "disease", "acid"].indexOf(w) < 0 && tok.indexOf(w) < 0) tok.push(w);
       });
     });
+    if (item.phrases && item.phrases.length) tok = item.phrases;
     if (!tok.length) tok = [item.title.toLowerCase()];
     function hits(txt) {
       var s = String(txt || "").toLowerCase();
@@ -705,14 +757,16 @@
       return false;
     }
 
-    var consMatches = (I.consensus || []).filter(function (c) { return hits(c.taxon + " " + c.disease + " " + (c.disease_label || "")); }).slice(0, 5);
+    var own = (item.raw || {}).links;                    // a microbe or a condition: its own links, strongest first
+    var consMatches = own ? own.slice(0, 5).map(function (l) { return {taxon: l.taxon, disease: l.disease, score: l.inc - l.dec, papers: l.papers, inc: l.inc, dec: l.dec, own: true}; })
+      : (I.consensus || []).filter(function (c) { return hits(c.taxon + " " + c.disease + " " + (c.disease_label || "")); }).slice(0, 5);
     var molMatches = (MO.metabolites || []).concat(MO.drugs || []).filter(function (m) {
       return hits(m.name + " " + (m.label_ko || "") + " " + (m.top_diseases || []).map(function (x) { return x.id; }).join(" ") + " " + (m.linked_taxa || []).map(function (x) { return x.taxon; }).join(" "));
     }).slice(0, 5);
     var trialMatches = (IN.recruiting_trials || []).filter(function (t) { return hits(t.title + " " + t.sponsor + " " + (t.diseases || []).join(" ") + " " + (t.modalities || []).join(" ")); }).slice(0, 5);
     var fdaMatches = (IN.fda_milestones || []).filter(function (f) { return hits(f.brand_name + " " + f.sponsor + " " + f.indication_summary + " " + f.application_or_ndc); }).slice(0, 3);
     var compMatches = (IN.top_companies || []).filter(function (c) { return hits(c.canonical_name + " " + (c.top_diseases || []).map(function (x) { return x.name; }).join(" ") + " " + (c.key_interventions || []).map(function (x) { return x.name; }).join(" ")); }).slice(0, 4);
-    var resMatches = (D.researchers || []).filter(function (r) { return hits(r.name + " " + (r.institution || "") + " " + (r.latest_title || "")); }).slice(0, 4);
+    var resMatches = (D.researchers || []).filter(function (r) { return hits((r.name || r.label || "") + " " + (r.institution || "") + " " + (r.latest_title || "")); }).slice(0, 4);
     var prMatches = (PR.items || []).filter(function (p) { return hits(p.title + " " + p.abstract_snippet + " " + (p.matched_diseases || []).join(" ")); }).slice(0, 4);
     var methMatches = (ME.tools || []).concat(ME.resources || []).filter(function (m) { return hits(m.name + " " + m.category + " " + (m.landmark_title || "")); }).slice(0, 4);
 
@@ -742,8 +796,9 @@
     if (consMatches.length) {
       html += '<div class="ms-dos-card"><h3>' + esc(omniText("lit")) + '</h3>' +
         consMatches.map(function (c) {
-          var dir = (c.score || 0) >= 0 ? "▲" : "▼";
-          return '<div class="ms-dos-row"><i>' + esc(c.taxon) + '</i> ' + dir + ' <b>' + esc(c.disease_label || c.disease) + '</b> <small>(' + (c.papers || 0) + ' papers)</small></div>';
+          var dir = c.own && c.inc === c.dec ? "◆" : (c.score || 0) >= 0 ? "▲" : "▼";      // own links: the two counts are shown, so a split is visible
+          return '<div class="ms-dos-row"><i>' + esc(c.taxon) + '</i> ' + dir + ' <b>' + esc(omniName(c.disease) || c.disease_label || c.disease) + '</b> <small>(' +
+            (c.own ? "▲" + omniNum(c.inc) + " ▼" + omniNum(c.dec) + " · " : "") + esc(omniPapers(c.papers)) + ')</small></div>';
         }).join("") + '</div>';
     }
     if (molMatches.length) {
@@ -770,7 +825,7 @@
           return '<div class="ms-dos-row"><b>' + esc(c.canonical_name) + '</b> <small>(' + esc(c.country) + ' · ' + c.ctgov_active_trials + ' active trials, ' + c.corpus_papers + 'p)</small></div>';
         }).join("") +
         resMatches.map(function (rs) {
-          return '<div class="ms-dos-row"><b>' + esc(rs.name) + '</b> <small>(' + esc(rs.institution || "") + ' · ' + (rs.papers || 0) + 'p)</small></div>';
+          return '<div class="ms-dos-row"><b>' + esc(rs.name || rs.label) + '</b> <small>(' + esc(rs.institution || "") + ' · ' + (rs.papers || 0) + 'p)</small></div>';
         }).join("") + '</div>';
     }
     if (prMatches.length) {
@@ -828,7 +883,7 @@
     }
     var listHtml = hits.length
       ? '<div class="ms-omni-list">' + hits.map(function (h, i) {
-          return '<button type="button" class="ms-omni-hit' + (i === omniState.selIdx ? " on" : "") + '" data-i="' + i + '">' +
+          return '<button type="button" class="ms-omni-hit' + (i === omniState.selIdx ? " on" : "") + '" data-i="' + i + '" data-cat="' + esc(h.cat) + '">' +
             '<span class="ms-omni-badge" style="color:' + (CAT_COL[h.cat] || "#7dd3fc") + '">' + esc(catsMap[h.cat] || h.cat) + '</span>' +
             '<span class="ms-omni-main"><b>' + esc(h.title) + '</b><small>' + esc(h.sub) + '</small></span>' +
             '<span class="ms-omni-stat">' + esc(h.stat) + '</span></button>';

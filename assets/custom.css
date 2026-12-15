@@ -901,3 +901,26 @@ html:where(:not(.ms-embedded):not(.ms-dark)),:where(:root:not(.ms-embedded):not(
 :root.ms-touring body{padding-bottom:270px}                                   /* room to bring the last part above the card */
 @media (max-width:560px){.cockpit .topbar .toggles{flex-wrap:wrap;max-width:100%;row-gap:6px}.ms-tour-start{margin-left:0}}
 @media (max-width:760px){.ms-meet-box input,.ms-meet-box select,.ms-meet-box textarea{font-size:16px}.ms-meet-box{max-height:calc(100dvh - 24px)}}
+
+/* ---- phones (red team 2026-12-14, D2) ---- */
+/* (a) Insight Lab: the row of key numbers (.kpis) was two 296px columns on a 390px screen, the second one cut off.
+   module.css gives <main> one automatic column and, below 1100px, .kpis two "1fr" columns. Neither may get narrower than its
+   widest unbreakable content, so one wide block anywhere on the page made every row (and both columns) wider than the screen.
+   minmax(0,1fr) lets them fit the screen; the numbers may break inside their card instead of pushing it wider. */
+@media (max-width:640px){
+  body[data-suite="lab"] main#view{grid-template-columns:minmax(0,1fr)}
+  body[data-suite="lab"] .kpis:not(.mini){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  body[data-suite="lab"] .kpis:not(.mini) .kpi{min-width:0;padding:12px}
+  body[data-suite="lab"] .kpis:not(.mini) .kpi b{font-size:24px;overflow-wrap:anywhere}
+  body[data-suite="lab"] .kpis:not(.mini) .kpi span{overflow-wrap:anywhere}
+}
+/* (b) top bar: in French and Italian "Tout chercher" / "Cerca tutto" was drawn over the name's expansion, and the bar was about
+   344px tall. Below 480px the expansion "(Microbiome Scientific Architecture and Guided Exploration)" is not shown in the bar (it
+   stays in the title of every page); the wordmark keeps its own width, and the search button shortens
+   with "…" or moves to the next line instead of overlapping. */
+@media (max-width:480px){
+  #msage-suite .ms-brand .ms-exp{display:none}
+  #msage-suite .ms-brand{flex:1 1 auto;min-width:max-content}
+  #msage-suite .ms-omni-btn{flex:0 1 auto;min-width:0;max-width:100%}
+  #msage-suite .ms-omni-btn span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+}
