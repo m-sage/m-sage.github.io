@@ -281,6 +281,18 @@
       esc(t("reachAlt")) + '"><source src="assets/media/minerva-global-reach.mp4" type="video/mp4"></video>' +
       "<figcaption>Institutional marks reflect affiliations of MINERVA users; no official endorsement implied.</figcaption></figure>";
   }
+  // A host page (MINERVA) may block video or images from this site with its security policy: then the empty frame is
+  // removed instead of showing a blank box. Played or loaded in time = kept.
+  function reachWatch() {
+    var fig = document.querySelector(".e-reach"), v = fig && fig.querySelector("video");
+    if (!v || fig.getAttribute("data-watch")) return;
+    fig.setAttribute("data-watch", "1");
+    function gone() { if (fig.parentNode && v.readyState < 2) fig.parentNode.removeChild(fig); }
+    v.addEventListener("error", gone, true);
+    var src = v.querySelector("source"); if (src) src.addEventListener("error", gone);
+    var framed = true; try { framed = W.top !== W.self; } catch (e) {}
+    if (framed) setTimeout(gone, 8000);            // inside a host page a blocked video often fails silently
+  }
   function home() {
     var n = F ? fmt(F.papers) : "…";
     return switches(false) + reach() + '<section class="e-hero"><div class="e-eyebrow">' + esc(t("eyebrow")) + "</div><h1>" + esc(t("h1a", {n: n})) + "<br><em>" + esc(t("h1b")) + "</em></h1>" +
@@ -340,6 +352,7 @@
     var active = document.activeElement && document.activeElement.id, typed = (document.getElementById("e-q") || {}).value;
     view.innerHTML = PAGE === "topic" ? topicPage() : PAGE === "all" ? allPage() : home();
     var foot = document.getElementById("e-foot"); if (foot) foot.textContent = t("foot");
+    reachWatch();
     var q = document.getElementById("e-q"); if (q && typed) q.value = typed;                 // a redraw (data arrived, language) keeps what was typed
     var back = (active === "e-q" || active === "e-filter") && document.getElementById(active);
     if (back) { back.focus(); try { back.setSelectionRange(back.value.length, back.value.length); } catch (e) {} }

@@ -24,7 +24,7 @@
    "bytes": 2610
   },
   "all.html": {
-   "sha256": "9fabef139fb6c7b6eed7ce4605b4e0e1f2bc4e0acc6b4c8d0f0710bd967b9087",
+   "sha256": "1c299a0b41fd43c6154f6eeb4aae14cb28b5a0eea24c3d095ee33c4c1185e28f",
    "bytes": 1317
   },
   "assets/cockpit.css": {
@@ -52,8 +52,8 @@
    "bytes": 13592
   },
   "assets/entrance.js": {
-   "sha256": "01177c1f3305466e25ad27c5f48be0eec9035776ebdb1347630fe3c6a9b7641e",
-   "bytes": 44462
+   "sha256": "ab46a67f0a9ce62bfa909b12387f5a377ed587933a79ce827dcfaac33f0ec78f",
+   "bytes": 45300
   },
   "assets/fonts/Geist-OFL.txt": {
    "sha256": "71609cbb5c78b5870d712eab73a31d76622635c6ed034ab5cee3b9ecbda8685f",
@@ -112,7 +112,7 @@
    "bytes": 7496553
   },
   "index.html": {
-   "sha256": "1cd9238fd210df8f2063bd3ef49bb624fb5bc54ecc490ddbf2dfef955b53196c",
+   "sha256": "035655c9e00f935dac0a0370d673ad3fe9c62b56633bf1d23da6e65b0d91efa3",
    "bytes": 1302
   },
   "messages.js": {
@@ -128,11 +128,11 @@
    "bytes": 2631
   },
   "topic.html": {
-   "sha256": "2e59e9fa7ad0bfd407a96c1438f2a4a9c65db5d270a9ca9c3beed0805b4694f4",
+   "sha256": "0d595ffa9f5554ad6e1638c5ea8a9dbbd4e6ab88b5a082d670f35cce59bb6adf",
    "bytes": 1303
   }
  },
- "total_bytes": 13566042,
+ "total_bytes": 13566880,
  "post_build_fixes": [
   "stories: removed 5 stories whose headline is not supported by its own facts: deep:signature:Bacteroides, deep:signature:Escherichia, deep:signature:Prevotella, deep:signature:Proteobacteria, deep:signature:Streptococcus (rule: tools/apply_story_rules.py)",
   "retractions: removed 1 list entry for retracted PMID 36904201 (rule: tools/apply_retractions.py); earlier run: removed 3 list entries for retracted PMID 32214244, 37903834, 39117852; by title marker: 32214244, 37903834, 39117852 (rule: tools/apply_retractions.py); earlier run: removed 1 list entry for retracted PMID 42236981 (rule: tools/apply_retractions.py)"
