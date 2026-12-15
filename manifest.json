@@ -24,7 +24,7 @@
    "bytes": 2610
   },
   "all.html": {
-   "sha256": "f76eb56490da2c753674ccd4eeb5a1ce0d80ffdddea661e938cb02c9b3ecab2d",
+   "sha256": "9fabef139fb6c7b6eed7ce4605b4e0e1f2bc4e0acc6b4c8d0f0710bd967b9087",
    "bytes": 1317
   },
   "assets/cockpit.css": {
@@ -48,12 +48,12 @@
    "bytes": 1121883
   },
   "assets/entrance.css": {
-   "sha256": "2d31809e718a8ead43663bf39d5919daff8a354cf15874f6bfd1faec420821d9",
-   "bytes": 13022
+   "sha256": "4583f8d726a11fa4dd8c7d86c73ee6ea1268dbf612b70418eff8f6550ca73373",
+   "bytes": 13592
   },
   "assets/entrance.js": {
-   "sha256": "88d08cf36f6fbe4a6758f9386604f9bf92709fd7fda1868370fa05da09920551",
-   "bytes": 42964
+   "sha256": "01177c1f3305466e25ad27c5f48be0eec9035776ebdb1347630fe3c6a9b7641e",
+   "bytes": 44462
   },
   "assets/fonts/Geist-OFL.txt": {
    "sha256": "71609cbb5c78b5870d712eab73a31d76622635c6ed034ab5cee3b9ecbda8685f",
@@ -70,6 +70,14 @@
   "assets/map.js": {
    "sha256": "62477057a358b0300c1f7d4bb39740199bdf758aa2dc742a470694818b8af1d8",
    "bytes": 25880
+  },
+  "assets/media/minerva-global-reach.jpg": {
+   "sha256": "11c16428b2205dcbdfc6adf2806a5325fa1673fbe460c9493d73960716198f81",
+   "bytes": 138160
+  },
+  "assets/media/minerva-global-reach.mp4": {
+   "sha256": "61c3a7e57d76acb5b2f110bd18b71e4b3285398ab9753bce64ed7a2b66253b82",
+   "bytes": 2575803
   },
   "assets/module.css": {
    "sha256": "323aeb0039d3ec00c5ba0ec0caf74de2e11d7ba5afc0aa17d41480fee9a669ca",
@@ -104,7 +112,7 @@
    "bytes": 7496553
   },
   "index.html": {
-   "sha256": "b67f1f4a452aa6c281647d56964dc3c25907b10daa97d915c7f5f7ac50fb9ad9",
+   "sha256": "1cd9238fd210df8f2063bd3ef49bb624fb5bc54ecc490ddbf2dfef955b53196c",
    "bytes": 1302
   },
   "messages.js": {
@@ -120,11 +128,11 @@
    "bytes": 2631
   },
   "topic.html": {
-   "sha256": "b72412ecc94dfc40f82425faee28cb124a69940406e2c30c72ed27f314803441",
+   "sha256": "2e59e9fa7ad0bfd407a96c1438f2a4a9c65db5d270a9ca9c3beed0805b4694f4",
    "bytes": 1303
   }
  },
- "total_bytes": 10850011,
+ "total_bytes": 13566042,
  "post_build_fixes": [
   "stories: removed 5 stories whose headline is not supported by its own facts: deep:signature:Bacteroides, deep:signature:Escherichia, deep:signature:Prevotella, deep:signature:Proteobacteria, deep:signature:Streptococcus (rule: tools/apply_story_rules.py)",
   "retractions: removed 1 list entry for retracted PMID 36904201 (rule: tools/apply_retractions.py); earlier run: removed 3 list entries for retracted PMID 32214244, 37903834, 39117852; by title marker: 32214244, 37903834, 39117852 (rule: tools/apply_retractions.py); earlier run: removed 1 list entry for retracted PMID 42236981 (rule: tools/apply_retractions.py)"

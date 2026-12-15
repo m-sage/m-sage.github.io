@@ -81,6 +81,12 @@
           fr: "Cherchez un microbe, une pathologie, un médicament ou un numéro d'essai. Ou choisissez l'une des six questions ci-dessous."},
     ph: {en: "Try: Akkermansia, butyrate, Rebyota…", ko: "예: Akkermansia, butyrate, Rebyota…", it: "Prova: Akkermansia, butyrate, Rebyota…", fr: "Essayez : Akkermansia, butyrate, Rebyota…"},
     search: {en: "Search", ko: "검색", it: "Cerca", fr: "Rechercher"},
+    /* the MINERVA global-reach animation at the top of the home page (reach()); the note under it stays in English on purpose
+       (handoff rule: docs/design/minerva-global-reach/CLAUDE_HANDOFF.md) */
+    reachAlt: {en: "Animated world map: universities, hospitals and life-science companies around the world using MINERVA, linked to its hub in Boston",
+               ko: "움직이는 세계 지도: 전 세계 대학·병원·생명과학 기업이 MINERVA를 이용하며 보스턴 허브와 연결된 모습",
+               it: "Mappa animata del mondo: università, ospedali e aziende di scienze della vita che usano MINERVA, collegati al suo centro di Boston",
+               fr: "Carte du monde animée : universités, hôpitaux et entreprises des sciences de la vie qui utilisent MINERVA, reliés à son centre de Boston"},
     /* the button that starts the guided tour of the cockpit (custom.js); large on a first visit, small once the tour was seen */
     tourBtn: {en: "Take the tour", ko: "둘러보기 시작", it: "Fai il tour", fr: "Suivre la visite"},
     tourSub: {en: "A guided look at what M-SAGE shows, on one screen · about 2 minutes", ko: "M-SAGE가 보여 주는 것을 한 화면에서 안내합니다 · 약 2분",
@@ -269,9 +275,15 @@
   function link(i) {
     return '<a class="e-item" href="' + esc(i.url) + '"><span class="e-go" aria-hidden="true">→</span><b>' + esc(K(i.n)) + "</b><small>" + esc(t("where" + (i.w === "M" ? "L" : i.w))) + "</small></a>";
   }
+  function reach() {                                        // muted, looping, no sound; plays only when motion is welcome
+    var calm = W.matchMedia && W.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return '<figure class="e-reach"><video ' + (calm ? "controls" : "autoplay loop") + ' muted playsinline preload="metadata" poster="assets/media/minerva-global-reach.jpg" aria-label="' +
+      esc(t("reachAlt")) + '"><source src="assets/media/minerva-global-reach.mp4" type="video/mp4"></video>' +
+      "<figcaption>Institutional marks reflect affiliations of MINERVA users; no official endorsement implied.</figcaption></figure>";
+  }
   function home() {
     var n = F ? fmt(F.papers) : "…";
-    return switches(false) + '<section class="e-hero"><div class="e-eyebrow">' + esc(t("eyebrow")) + "</div><h1>" + esc(t("h1a", {n: n})) + "<br><em>" + esc(t("h1b")) + "</em></h1>" +
+    return switches(false) + reach() + '<section class="e-hero"><div class="e-eyebrow">' + esc(t("eyebrow")) + "</div><h1>" + esc(t("h1a", {n: n})) + "<br><em>" + esc(t("h1b")) + "</em></h1>" +
       '<p class="e-sub">' + esc(t("sub")) + '</p><div class="e-tour"><a class="e-tour-btn' + (store.get("msage.tour") === "seen" ? " seen" : "") +
       '" href="cockpit.html?tour=1&amp;lang=' + lang + '"><span class="e-tour-play" aria-hidden="true">▶</span><span><b>' + esc(t("tourBtn")) + "</b><small>" + esc(t("tourSub")) + '</small></span></a></div><form class="e-search" id="e-form" role="search"><input id="e-q" type="search" placeholder="' + esc(t("ph")) + '" aria-label="' + esc(t("search")) + '" autocomplete="off"><button>' + esc(t("search")) + "</button></form>" +
       '<div class="e-tries"><span>' + esc(t("tryit")) + "</span>" + ["Akkermansia", "Butyrate", "Ulcerative colitis", "Rebyota"].map(function (q) { return '<button type="button" class="e-chip" data-ms-omni="' + q + '">' + q + "</button>"; }).join("") + "</div></section>" +
