@@ -147,7 +147,11 @@ body[data-suite="home"] *, body[data-suite="home"] *::before { box-sizing: borde
 .e-tour-btn.seen b { font-size: 13.5px; } .e-tour-btn.seen .e-tour-play { width: 24px; height: 24px; background: var(--e-accent-soft); font-size: 10px; }
 /* ---- MINERVA global-reach animation at the top of the home page (entrance.js reach()) ---- */
 .e-reach { margin: 14px auto 4px; max-width: 980px; }
-.e-reach video { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; border-radius: 16px; border: 1px solid var(--e-line); background: #ffffff; }
+.e-reach-box { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; border: 1px solid var(--e-line); background: #ffffff; overflow: hidden; }
+.e-reach-box img, .e-reach-box video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.e-reach-box video { opacity: 0; transition: opacity .4s ease; }
+.e-reach.playing video { opacity: 1; }
 .e-reach figcaption { margin-top: 6px; font-size: 12px; color: var(--e-muted); text-align: right; }
-@media (max-width: 520px) { .e-reach { margin-top: 10px; } .e-reach video { border-radius: 10px; } .e-reach figcaption { font-size: 11px; text-align: left; } }
+@media (max-width: 520px) { .e-reach { margin-top: 10px; } .e-reach-box { border-radius: 10px; } .e-reach figcaption { font-size: 11px; text-align: left; } }
+@media (prefers-reduced-motion: reduce) { .e-reach-box video { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .e-card { transition: none; } .e-tour-btn::after { animation: none; } }

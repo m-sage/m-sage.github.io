@@ -275,23 +275,33 @@
   function link(i) {
     return '<a class="e-item" href="' + esc(i.url) + '"><span class="e-go" aria-hidden="true">→</span><b>' + esc(K(i.n)) + "</b><small>" + esc(t("where" + (i.w === "M" ? "L" : i.w))) + "</small></a>";
   }
-  function reach() {                                        // muted, looping, no sound; plays only when motion is welcome
+  // The still picture shows at once; the video fades in over it when it plays. A host page that blocks video (MINERVA's
+  // security policy allows images from m-sage.github.io but no media) gets the same animation as an animated image instead.
+  // Files are addressed on m-sage.github.io so they load inside MINERVA too.
+  var MEDIA = "https://m-sage.github.io/assets/media/minerva-global-reach";
+  function reach() {
     var calm = W.matchMedia && W.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return '<figure class="e-reach"><video ' + (calm ? "controls" : "autoplay loop") + ' muted playsinline preload="metadata" poster="assets/media/minerva-global-reach.jpg" aria-label="' +
-      esc(t("reachAlt")) + '"><source src="assets/media/minerva-global-reach.mp4" type="video/mp4"></video>' +
+    return '<figure class="e-reach"><div class="e-reach-box"><img class="e-reach-still" src="' + MEDIA + '.jpg" alt="' + esc(t("reachAlt")) + '">' +
+      '<video ' + (calm ? "controls" : "autoplay loop") + ' muted playsinline preload="' + (calm ? "none" : "auto") + '" aria-hidden="true">' +
+      '<source src="' + MEDIA + '.mp4" type="video/mp4"></video></div>' +
       "<figcaption>Institutional marks reflect affiliations of MINERVA users; no official endorsement implied.</figcaption></figure>";
   }
-  // A host page (MINERVA) may block video or images from this site with its security policy: then the empty frame is
-  // removed instead of showing a blank box. Played or loaded in time = kept.
   function reachWatch() {
-    var fig = document.querySelector(".e-reach"), v = fig && fig.querySelector("video");
+    var fig = document.querySelector(".e-reach"), v = fig && fig.querySelector("video"), img = fig && fig.querySelector(".e-reach-still");
     if (!v || fig.getAttribute("data-watch")) return;
     fig.setAttribute("data-watch", "1");
-    function gone() { if (fig.parentNode && v.readyState < 2) fig.parentNode.removeChild(fig); }
-    v.addEventListener("error", gone, true);
-    var src = v.querySelector("source"); if (src) src.addEventListener("error", gone);
-    var framed = true; try { framed = W.top !== W.self; } catch (e) {}
-    if (framed) setTimeout(gone, 8000);            // inside a host page a blocked video often fails silently
+    var calm = W.matchMedia && W.matchMedia("(prefers-reduced-motion: reduce)").matches, done = false;
+    function shown() { if (!done) { done = true; fig.classList.add("playing"); } }
+    function instead() {                                    // the video cannot play here: the animated picture takes its place
+      if (done) return; done = true;
+      if (v.parentNode) v.parentNode.removeChild(v);
+      if (!calm && img) img.src = MEDIA + ".webp";
+    }
+    v.addEventListener("playing", shown);
+    v.addEventListener("error", instead, true);
+    var src = v.querySelector("source"); if (src) src.addEventListener("error", instead);
+    if (!calm) setTimeout(function () { if (v.readyState < 2) instead(); }, 5000);
+    if (img) img.addEventListener("error", function () { if (fig.parentNode && !fig.classList.contains("playing")) fig.parentNode.removeChild(fig); });
   }
   function home() {
     var n = F ? fmt(F.papers) : "…";
