@@ -79,8 +79,8 @@
     search: {en: "Search", ko: "검색", it: "Cerca", fr: "Rechercher"},
     /* the button that starts the guided tour of the cockpit (custom.js); large on a first visit, small once the tour was seen */
     tourBtn: {en: "Take the tour", ko: "둘러보기 시작", it: "Fai il tour", fr: "Suivre la visite"},
-    tourSub: {en: "Everything M-SAGE does, shown on one screen · about 90 seconds", ko: "M-SAGE의 모든 기능을 한 화면에서 보여 드립니다 · 약 90초",
-              it: "Tutto ciò che fa M-SAGE, in una sola schermata · circa 90 secondi", fr: "Tout ce que fait M-SAGE, sur un seul écran · environ 90 secondes"},
+    tourSub: {en: "A guided look at what M-SAGE shows, on one screen · about 2 minutes", ko: "M-SAGE가 보여 주는 것을 한 화면에서 안내합니다 · 약 2분",
+              it: "Una visita guidata a ciò che M-SAGE mostra, in una sola schermata · circa 2 minuti", fr: "Une visite guidée de ce que montre M-SAGE, sur un seul écran · environ 2 minutes"},
     tryit: {en: "Try", ko: "예시", it: "Prova", fr: "Essayez"},
     inside: {en: "{n} things inside", ko: "화면 {n}개", it: "{n} contenuti", fr: "{n} contenus"},
     open: {en: "Open →", ko: "열기 →", it: "Apri →", fr: "Ouvrir →"},

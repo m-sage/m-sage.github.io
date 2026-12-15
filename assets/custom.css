@@ -897,3 +897,7 @@ html:where(:not(.ms-embedded):not(.ms-dark)),:where(:root:not(.ms-embedded):not(
 :root.ms-dark .ms-tour-row button,:root.ms-embedded .ms-tour-row button,:root.ms-dark .ms-tour-row a,:root.ms-embedded .ms-tour-row a{border-color:#2c3a52}
 @media (max-width:760px){.ms-tour-card{bottom:8px;padding:0 14px 12px}.ms-tour-bar{margin:0 -14px 8px}.ms-tour-card p{max-height:6.1em}.ms-tour-card h2{font-size:16.5px}}
 @media (prefers-reduced-motion:reduce){.ms-tour-hole{transition:none}}
+/* tour and form fixes after the red team of 2026-12-14 */
+:root.ms-touring body{padding-bottom:270px}                                   /* room to bring the last part above the card */
+@media (max-width:560px){.cockpit .topbar .toggles{flex-wrap:wrap;max-width:100%;row-gap:6px}.ms-tour-start{margin-left:0}}
+@media (max-width:760px){.ms-meet-box input,.ms-meet-box select,.ms-meet-box textarea{font-size:16px}.ms-meet-box{max-height:calc(100dvh - 24px)}}
