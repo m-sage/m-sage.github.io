@@ -295,7 +295,12 @@
     function instead() {                                    // the video cannot play here: the animated picture takes its place
       if (done) return; done = true;
       if (v.parentNode) v.parentNode.removeChild(v);
-      if (!calm && img) img.src = MEDIA + ".webp";
+      if (!calm && img) {                                   // full resolution AVIF (2.7 MB); older browsers take the WebP
+        var pic = document.createElement("picture"), s = document.createElement("source");
+        s.type = "image/avif"; s.srcset = MEDIA + ".avif";
+        img.parentNode.insertBefore(pic, img); pic.appendChild(s); pic.appendChild(img);
+        img.src = MEDIA + ".webp";
+      }
     }
     v.addEventListener("playing", shown);
     v.addEventListener("error", instead, true);

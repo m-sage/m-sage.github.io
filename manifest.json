@@ -24,7 +24,7 @@
    "bytes": 2610
   },
   "all.html": {
-   "sha256": "a47640bce2b65924faa627e11b8390892c980097329117c180fc7ee8bdc18169",
+   "sha256": "7e5715332eaccab91e87788b6ee40fa232d09ad6357349952ece4c7323f9071f",
    "bytes": 1317
   },
   "assets/cockpit.css": {
@@ -48,12 +48,12 @@
    "bytes": 1121883
   },
   "assets/entrance.css": {
-   "sha256": "39336ec0933e1ef9d9b82f9566a14056a68b9e76bc9f3b60f375747cad090773",
-   "bytes": 13899
+   "sha256": "1102dcb801f7aa942c4574b779ddbc9699cb7c152ddb11ce017a3103377eae6f",
+   "bytes": 13970
   },
   "assets/entrance.js": {
-   "sha256": "d0ec6fdcf5c74f075f5fffb2d124a6c8c51cef39c04d7619aad015f14ea98713",
-   "bytes": 45985
+   "sha256": "9c11099c3afde7dae779d8bb885b81b7f5e21cf878d2b71d1c42931b862ca9a1",
+   "bytes": 46339
   },
   "assets/fonts/Geist-OFL.txt": {
    "sha256": "71609cbb5c78b5870d712eab73a31d76622635c6ed034ab5cee3b9ecbda8685f",
@@ -70,6 +70,10 @@
   "assets/map.js": {
    "sha256": "62477057a358b0300c1f7d4bb39740199bdf758aa2dc742a470694818b8af1d8",
    "bytes": 25880
+  },
+  "assets/media/minerva-global-reach.avif": {
+   "sha256": "3776e7b2a402bdb10bf0fa84ad1a4cef1af560d7976d7a2899695f2c4057e1cd",
+   "bytes": 2699675
   },
   "assets/media/minerva-global-reach.jpg": {
    "sha256": "11c16428b2205dcbdfc6adf2806a5325fa1673fbe460c9493d73960716198f81",
@@ -116,7 +120,7 @@
    "bytes": 7496553
   },
   "index.html": {
-   "sha256": "5d739a8cc8dd1a6ff15516999977079e92ea79994e7fd8154a8c12d5f3ebf636",
+   "sha256": "3a2ac288d7770cfe8f04d3657d267f50649da645f239450dc53239e4ea969c09",
    "bytes": 1302
   },
   "messages.js": {
@@ -132,11 +136,11 @@
    "bytes": 2631
   },
   "topic.html": {
-   "sha256": "89fed461b5afcd61108ce71ec443418a257e22701d7a3aeac3df156f7f8b5ca1",
+   "sha256": "b633542b23ca3787b855f8ebb32e6bcc1f088502863ae0d1abfa54b131160b1f",
    "bytes": 1303
   }
  },
- "total_bytes": 15517276,
+ "total_bytes": 18217376,
  "post_build_fixes": [
   "stories: removed 5 stories whose headline is not supported by its own facts: deep:signature:Bacteroides, deep:signature:Escherichia, deep:signature:Prevotella, deep:signature:Proteobacteria, deep:signature:Streptococcus (rule: tools/apply_story_rules.py)",
   "retractions: removed 1 list entry for retracted PMID 36904201 (rule: tools/apply_retractions.py); earlier run: removed 3 list entries for retracted PMID 32214244, 37903834, 39117852; by title marker: 32214244, 37903834, 39117852 (rule: tools/apply_retractions.py); earlier run: removed 1 list entry for retracted PMID 42236981 (rule: tools/apply_retractions.py)"

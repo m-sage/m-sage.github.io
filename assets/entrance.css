@@ -148,6 +148,7 @@ body[data-suite="home"] *, body[data-suite="home"] *::before { box-sizing: borde
 /* ---- MINERVA global-reach animation at the top of the home page (entrance.js reach()) ---- */
 .e-reach { margin: 14px auto 4px; max-width: 980px; }
 .e-reach-box { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; border: 1px solid var(--e-line); background: #ffffff; overflow: hidden; }
+.e-reach-box picture { position: absolute; inset: 0; display: block; }
 .e-reach-box img, .e-reach-box video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .e-reach-box video { opacity: 0; transition: opacity .4s ease; }
 .e-reach.playing video { opacity: 1; }
